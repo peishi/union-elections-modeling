@@ -17,8 +17,11 @@ from pathlib import Path
 from sklearn.model_selection import train_test_split
 from sklearn.feature_extraction import DictVectorizer
 from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import roc_auc_score
 from sklearn.pipeline import make_pipeline, Pipeline
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.compose import ColumnTransformer
 
 import json
 import duckdb
@@ -52,9 +55,21 @@ FEATURES = [
 
 CATEGORICAL_FEATURES = [
     "case_type",
+    "election_year",
     "state",
     "finance_aff_abbr",
+    "naics_2_code"
 ]
+
+NUMERICAL_FEATURES = [
+    "unit_size",
+    "turnout",
+    "days_to_election",
+    "log_members",
+    "log_rep_per_mem",
+    "log_admin_per_mem"
+]
+
 
 
 def load_view(db_path: Path = DEFAULT_DB, view: str = VIEW_NAME) -> pd.DataFrame:
@@ -108,6 +123,8 @@ def preprocess_filter_elections(df: pd.DataFrame) -> pd.DataFrame:
     df["naics_2_code"] = df["naics_2_parsed"].map(
         lambda x: x[0]["code"] if x else None
     )
+    print(f"Only including rows where industry classification confidence >0.8")
+    print(f"  There are {sum(df['naics_2_conf'] > 0.8)} rows meeting this criteria")
     # Include only those with confidence >0.8
     df = df[ df['naics_2_conf'] > 0.8 ]
 
@@ -236,47 +253,40 @@ def classification_dataset(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
     return data[FEATURES + ["success"]].copy()
 
 
-def get_linear_regression(df: pd.DataFrame) -> pd.DataFrame:
-    """"""
-    df_full_train, df_test = train_test_split(df, test_size=0.2, random_state=1)
-    df_train, df_val = train_test_split(df_full_train, test_size=0.25, random_state=1)
-
-    print(f"Test: {len(df_test)} rows, Train: {len(df_train)} rows, Validation: {len(df_val)}")
-
-    y_train =  df_train['net_margin'].values
-    y_val = df_val['net_margin'].values
-    y_test = df_test['net_margin'].values
-
-    X_train, X_val, X_test = df_train[FEATURES], df_val[FEATURES], df_test[FEATURES]
-
-    # Just to be sure
-    del df_train['net_margin']
-    del df_val['net_margin']
-    del df_test['net_margin']
+def gen_preprocess_step() -> ColumnTransformer:
+    """Same preprocessor for all models"""
+    return ColumnTransformer(
+        transformers=[
+            ("num", StandardScaler(), NUMERICAL_FEATURES),
+            ("cat", OneHotEncoder(drop="first", handle_unknown="ignore"), CATEGORICAL_FEATURES),
+        ],
+        remainder="passthrough",
+        verbose_feature_names_out=False,
+    )
 
 
 def train_random_forest(data_clf: pd.DataFrame) -> Pipeline:
     """Only test, train split since validation was used in notebook portion
     
-    Saves model to pickle
+    Return model pipeline
     """
-    df_full_train, df_test = train_test_split(data_clf, test_size=0.2, random_state=1)
+    print("\nTraining random forest model...")
+    df_train, df_test = train_test_split(data_clf, test_size=0.2, random_state=1)
 
-    y_full_train = df_full_train['success']
+    y_train = df_train['success']
     y_test = df_test['success']
 
-    dict_full_train = df_full_train[FEATURES].to_dict(orient='records')
-    dict_test = df_test[FEATURES].to_dict(orient='records')
+    X_train, X_test = df_train[FEATURES], df_test[FEATURES]
 
-    print(f"Test: {len(dict_test)} rows, Train: {len(dict_full_train)} rows")
+    print(f"Test: {len(X_test)} rows, Train: {len(X_train)} rows")
 
     # Based on parameter tuning in training.ipynb, below are the best parameters
-    max_depth = 15
+    max_depth = 30
     min_samples_leaf = 1
-    n = 450
+    n = 325
 
     pipeline = make_pipeline(
-        DictVectorizer(),
+        gen_preprocess_step(),
         RandomForestClassifier(
             n_estimators=n,
             max_depth=max_depth,
@@ -284,9 +294,9 @@ def train_random_forest(data_clf: pd.DataFrame) -> Pipeline:
             random_state=1
         )
     )
-    pipeline.fit(dict_full_train, y_full_train)
+    pipeline.fit(X_train, y_train)
 
-    y_pred = pipeline.predict_proba(dict_test)[:, 1]
+    y_pred = pipeline.predict_proba(X_test)[:, 1]
     auc = roc_auc_score(y_test, y_pred)
 
     print(f"\nWith max_depth: {max_depth}, min_samples_leaf: {min_samples_leaf}, and n_estimators: {n}")
@@ -295,13 +305,41 @@ def train_random_forest(data_clf: pd.DataFrame) -> Pipeline:
     return pipeline
 
 
-def save_model(pipeline: Pipeline) -> None:
+def train_logistic_regression(df: pd.DataFrame) -> Pipeline:
+    """Logistic regression based on parameter tuning from notebook"""
+    print("\nTraining logistic regression...")
+    df_train, df_test = train_test_split(df, test_size=0.2, random_state=1)
+
+    y_train =  df_train['success'].values
+    y_test = df_test['success'].values
+
+    X_train, X_test = df_train[FEATURES], df_test[FEATURES]
+
+    C = 1E-1  # Best value from testing in training.ipynb
+
+    pipeline = make_pipeline(
+        gen_preprocess_step(),
+        LogisticRegression(
+            C=C,
+            solver='liblinear', 
+            max_iter=10000
+        )
+    )
+    pipeline.fit(X_train, y_train)
+
+    y_pred = pipeline.predict_proba(X_test)[:, 1]
+    auc = roc_auc_score(y_test, y_pred)
+    print(f"ROC AUC with full training data on test data: {auc:.2f}")
+
+    return pipeline
+
+
+def save_model(filename, pipeline: Pipeline) -> None:
     """"""
-    filename = PROJECT_ROOT / "data" / "random_forest_model.bin"
     with open(filename, 'wb') as f_out:
         pickle.dump(pipeline, f_out)
 
-    print(f"\nModel saved to {Path(filename).resolve()}")
+    print(f"Model saved to {Path(filename).resolve()}")
 
 
 def main() -> int:
@@ -315,10 +353,13 @@ def main() -> int:
     data_clf = classification_dataset(elections)
 
     print("\nFeature columns:", ", ".join(FEATURES))
-    print("Categorical columns:", ", ".join(CATEGORICAL_FEATURES), "\n")
+    print("\nCategorical columns:", ", ".join(CATEGORICAL_FEATURES), "\n")
 
     pipeline = train_random_forest(data_clf)
-    save_model(pipeline)
+    filename = PROJECT_ROOT / "data" / "random_forest_model.bin"
+    save_model(filename, pipeline)
+
+    train_logistic_regression(data_clf)
     
     return 0
 

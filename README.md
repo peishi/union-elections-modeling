@@ -49,7 +49,7 @@ union-elections-modeling/
      └── training.ipynb
 ```
 
-The `training.py` file contains the feature engineering pipelines 
+The `training.py` file contains the feature engineering pipelines as well as the model training.
 
 ## Requirements
 
@@ -272,7 +272,7 @@ been built; the build script logs and skips it otherwise.
 
 ## Modeling
 
-The `modeling/` folder contains the analysis scaffold:
+The `modeling/` folder contains:
 
 | File | Purpose |
 |---|---|
@@ -284,12 +284,6 @@ Run the preparation script:
 
 ```bash
 uv run python modeling/training.py
-```
-
-Run the exploratory data analysis:
-
-```bash
-uv run --with jupyter jupyter lab modeling/eda.ipynb
 ```
 
 ## Notes and caveats
