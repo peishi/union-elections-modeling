@@ -14,8 +14,9 @@ The view combines:
 * ``ar_disbursements_total``
                         itemized disbursement totals for LM-2 reports
 
-The finance rows are joined only when the report's coverage period
-(``pd_covered_from`` .. ``pd_covered_to``) contains the election date.
+The finance row for a case is the most recent OLMS report for the matched
+file number whose coverage period ends (``pd_covered_to``) before the
+election date.
 
 Only ``RM`` and ``RC`` filings with a ``date_closed`` (i.e. completed cases)
 are included, and only the most recent election per case is kept.
@@ -308,11 +309,15 @@ SELECT
 LEFT JOIN crosswalk cw
     ON cw.name_key = upper(trim(b."election_union_name"))
 {label_join}
-LEFT JOIN "lm_data" lm
-    ON lm."f_num" = cw."pred_f_num"
-   AND b."election_date" IS NOT NULL
-   AND b."election_date" >= lm."pd_covered_from"
-   AND b."election_date" <= lm."pd_covered_to"
+LEFT JOIN LATERAL (
+    SELECT *
+    FROM "lm_data" lm
+    WHERE lm."f_num" = cw."pred_f_num"
+      AND b."election_date" IS NOT NULL
+      AND lm."pd_covered_to" < b."election_date"
+    ORDER BY lm."pd_covered_to" DESC NULLS LAST, lm."rpt_id" DESC
+    LIMIT 1
+) lm ON TRUE
 LEFT JOIN "ar_disbursements_total" ad
     ON ad."rpt_id" = lm."rpt_id"
 """
