@@ -17,8 +17,8 @@ from pathlib import Path
 from sklearn.model_selection import train_test_split
 from sklearn.feature_extraction import DictVectorizer
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import roc_auc_score
+from sklearn.linear_model import LogisticRegression, LinearRegression, RidgeCV, LassoCV, ElasticNetCV
+from sklearn.metrics import roc_auc_score, mean_squared_error, r2_score
 from sklearn.pipeline import make_pipeline, Pipeline
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from sklearn.compose import ColumnTransformer
@@ -70,6 +70,17 @@ NUMERICAL_FEATURES = [
     "log_admin_per_mem"
 ]
 
+
+def elections_data_pipeline() -> pd.DataFrame:
+    """All steps from querying data to feature column calculations"""
+
+    elections = dedupe_elections(load_view())
+    elections = preprocess_filter_elections(elections)
+
+    elections = calc_finance_cols(elections)
+    elections = calc_election_cols(elections)
+
+    return elections
 
 
 def load_view(db_path: Path = DEFAULT_DB, view: str = VIEW_NAME) -> pd.DataFrame:
@@ -253,12 +264,21 @@ def classification_dataset(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
     return data[FEATURES + ["success"]].copy()
 
 
-def gen_preprocess_step() -> ColumnTransformer:
+def preprocessor_pipeline(df_train) -> ColumnTransformer:
     """Same preprocessor for all models"""
+
+    ref_levels = [df_train[c].value_counts().idxmax() for c in CATEGORICAL_FEATURES]
+
+    ohe = OneHotEncoder(
+        drop=ref_levels,
+        min_frequency=20,  # levels with <20 rows -> "infrequent" bucket
+        handle_unknown="infrequent_if_exist",
+        sparse_output=False,
+    )
     return ColumnTransformer(
         transformers=[
             ("num", StandardScaler(), NUMERICAL_FEATURES),
-            ("cat", OneHotEncoder(drop="first", handle_unknown="ignore"), CATEGORICAL_FEATURES),
+            ("cat", ohe, CATEGORICAL_FEATURES),
         ],
         remainder="passthrough",
         verbose_feature_names_out=False,
@@ -286,7 +306,7 @@ def train_random_forest(data_clf: pd.DataFrame) -> Pipeline:
     n = 325
 
     pipeline = make_pipeline(
-        gen_preprocess_step(),
+        preprocessor_pipeline(df_train),
         RandomForestClassifier(
             n_estimators=n,
             max_depth=max_depth,
@@ -318,7 +338,7 @@ def train_logistic_regression(df: pd.DataFrame) -> Pipeline:
     C = 1E-1  # Best value from testing in training.ipynb
 
     pipeline = make_pipeline(
-        gen_preprocess_step(),
+        preprocessor_pipeline(df_train),
         LogisticRegression(
             C=C,
             solver='liblinear', 
@@ -334,6 +354,56 @@ def train_logistic_regression(df: pd.DataFrame) -> Pipeline:
     return pipeline
 
 
+def train_linear_regression(df: pd.DataFrame) -> Pipeline:
+    """Regularized training of linear models"""
+    df_train, df_test = train_test_split(df, test_size=0.2, random_state=1)
+
+    y_train =  df_train['net_margin'].values
+    y_test = df_test['net_margin'].values
+
+    alphas = np.logspace(-3, 3, 50)
+    models = {
+        "Linear": Pipeline([
+            ("preprocess", preprocessor_pipeline(df_train)),
+            ("model", LinearRegression()),
+        ]),
+        "Ridge": Pipeline([
+            ("preprocess", preprocessor_pipeline(df_train)),
+            ("model", RidgeCV(alphas=alphas, cv=5)),
+        ]),
+        "Lasso": Pipeline([
+            ("preprocess", preprocessor_pipeline(df_train)),
+            ("model", LassoCV(alphas=alphas, cv=5, max_iter=10000)),
+        ]),
+        "ElasticNet": Pipeline([
+            ("preprocess", preprocessor_pipeline(df_train)),
+            ("model", ElasticNetCV(l1_ratio=[.1, .5, .7, .9, .95, 1],
+                                alphas=alphas, cv=5, max_iter=10000)),
+        ]),
+    }
+
+    best_model = {"pipeline": None, "r2": 0, "rmse": np.inf}
+    for name, pipe in models.items():
+        pipe.fit(df_train[FEATURES], y_train)
+        pred = pipe.predict(df_test[FEATURES])
+        rmse = np.sqrt(mean_squared_error(y_test, pred))
+        r2 = r2_score(y_test, pred)
+        est = pipe.named_steps["model"]
+        print(f"{name:10s} RMSE: {rmse:.4f}  R^2: {r2:.4f}"
+            + (f"  alpha: {est.alpha_:.4f}  " if name != "Linear" else "")
+            + (f"  l1_ratio: {est.l1_ratio_}" if name == "ElasticNet" else "")
+        )
+        if r2 > best_model['r2']:
+            best_model = {
+                "name": name,
+                "pipeline": pipe,
+                "r2": r2,
+                "rmse": rmse
+            }
+
+    return best_model["pipeline"]
+
+
 def save_model(filename, pipeline: Pipeline) -> None:
     """"""
     with open(filename, 'wb') as f_out:
@@ -343,23 +413,22 @@ def save_model(filename, pipeline: Pipeline) -> None:
 
 
 def main() -> int:
-    elections = dedupe_elections(load_view())
-    elections = preprocess_filter_elections(elections)
 
-    elections = calc_finance_cols(elections)
-    elections = calc_election_cols(elections)
+    elections = elections_data_pipeline()
 
-    # data_reg = regression_dataset(elections)
+    data_reg = regression_dataset(elections)
     data_clf = classification_dataset(elections)
 
     print("\nFeature columns:", ", ".join(FEATURES))
     print("\nCategorical columns:", ", ".join(CATEGORICAL_FEATURES), "\n")
 
-    pipeline = train_random_forest(data_clf)
-    filename = PROJECT_ROOT / "data" / "random_forest_model.bin"
-    save_model(filename, pipeline)
+    pipeline = train_linear_regression(data_reg)
 
-    train_logistic_regression(data_clf)
+    # pipeline = train_random_forest(data_clf)
+    # filename = PROJECT_ROOT / "data" / "random_forest_model.bin"
+    # save_model(filename, pipeline)
+
+    # train_logistic_regression(data_clf)
     
     return 0
 
