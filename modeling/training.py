@@ -264,14 +264,20 @@ def classification_dataset(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
     return data[FEATURES + ["success"]].copy()
 
 
-def preprocessor_pipeline(df_train) -> ColumnTransformer:
-    """Same preprocessor for all models"""
+def preprocessor_pipeline(df_train, drop_ref_level=True) -> ColumnTransformer:
+    """Same preprocessor for all models
+    
+    Dropping a reference level to prevent issue with collinearity
+    """
 
-    ref_levels = [df_train[c].value_counts().idxmax() for c in CATEGORICAL_FEATURES]
+    if drop_ref_level:
+        ref_levels = [df_train[c].value_counts().idxmax() for c in CATEGORICAL_FEATURES]
+    else:
+        ref_levels = None
 
     ohe = OneHotEncoder(
         drop=ref_levels,
-        min_frequency=20,  # levels with <20 rows -> "infrequent" bucket
+        min_frequency=10,  # levels with <20 rows -> "infrequent" bucket
         handle_unknown="infrequent_if_exist",
         sparse_output=False,
     )
@@ -290,7 +296,7 @@ def train_random_forest(data_clf: pd.DataFrame) -> Pipeline:
     
     Return model pipeline
     """
-    print("\nTraining random forest model...")
+    print("\nTraining random forest classifier on election outcome...")
     df_train, df_test = train_test_split(data_clf, test_size=0.2, random_state=1)
 
     y_train = df_train['success']
@@ -319,7 +325,7 @@ def train_random_forest(data_clf: pd.DataFrame) -> Pipeline:
     y_pred = pipeline.predict_proba(X_test)[:, 1]
     auc = roc_auc_score(y_test, y_pred)
 
-    print(f"\nWith max_depth: {max_depth}, min_samples_leaf: {min_samples_leaf}, and n_estimators: {n}")
+    print(f"With max_depth: {max_depth}, min_samples_leaf: {min_samples_leaf}, and n_estimators: {n}")
     print(f"ROC AUC with full training data on test dataset is {auc}")
 
     return pipeline
@@ -327,7 +333,7 @@ def train_random_forest(data_clf: pd.DataFrame) -> Pipeline:
 
 def train_logistic_regression(df: pd.DataFrame) -> Pipeline:
     """Logistic regression based on parameter tuning from notebook"""
-    print("\nTraining logistic regression...")
+    print("\nTraining logistic classification of election outcome...")
     df_train, df_test = train_test_split(df, test_size=0.2, random_state=1)
 
     y_train =  df_train['success'].values
@@ -354,8 +360,9 @@ def train_logistic_regression(df: pd.DataFrame) -> Pipeline:
     return pipeline
 
 
-def train_linear_regression(df: pd.DataFrame) -> Pipeline:
+def train_linear_regression(df: pd.DataFrame, drop_ref_level=True, select_model=None) -> Pipeline:
     """Regularized training of linear models"""
+    print("\nTraining linear regression on vote margin...")
     df_train, df_test = train_test_split(df, test_size=0.2, random_state=1)
 
     y_train =  df_train['net_margin'].values
@@ -364,25 +371,31 @@ def train_linear_regression(df: pd.DataFrame) -> Pipeline:
     alphas = np.logspace(-3, 3, 50)
     models = {
         "Linear": Pipeline([
-            ("preprocess", preprocessor_pipeline(df_train)),
+            ("preprocess", preprocessor_pipeline(df_train, drop_ref_level=drop_ref_level)),
             ("model", LinearRegression()),
         ]),
         "Ridge": Pipeline([
-            ("preprocess", preprocessor_pipeline(df_train)),
+            ("preprocess", preprocessor_pipeline(df_train, drop_ref_level=drop_ref_level)),
             ("model", RidgeCV(alphas=alphas, cv=5)),
         ]),
         "Lasso": Pipeline([
-            ("preprocess", preprocessor_pipeline(df_train)),
+            ("preprocess", preprocessor_pipeline(df_train, drop_ref_level=drop_ref_level)),
             ("model", LassoCV(alphas=alphas, cv=5, max_iter=10000)),
         ]),
         "ElasticNet": Pipeline([
-            ("preprocess", preprocessor_pipeline(df_train)),
+            ("preprocess", preprocessor_pipeline(df_train, drop_ref_level=drop_ref_level)),
             ("model", ElasticNetCV(l1_ratio=[.1, .5, .7, .9, .95, 1],
                                 alphas=alphas, cv=5, max_iter=10000)),
         ]),
     }
 
-    best_model = {"pipeline": None, "r2": 0, "rmse": np.inf}
+    if select_model:
+        print(f"Selecting specific linear mode: {select_model}")
+        if not models.get(select_model):
+            raise(f"No linear model found with name: {select_model}")
+        models = {select_model: models.get(select_model)}
+
+    model_choice = {"pipeline": None, "r2": 0, "rmse": np.inf}
     for name, pipe in models.items():
         pipe.fit(df_train[FEATURES], y_train)
         pred = pipe.predict(df_test[FEATURES])
@@ -393,15 +406,16 @@ def train_linear_regression(df: pd.DataFrame) -> Pipeline:
             + (f"  alpha: {est.alpha_:.4f}  " if name != "Linear" else "")
             + (f"  l1_ratio: {est.l1_ratio_}" if name == "ElasticNet" else "")
         )
-        if r2 > best_model['r2']:
-            best_model = {
+        if rmse < model_choice['rmse']:
+            model_choice = {
                 "name": name,
                 "pipeline": pipe,
                 "r2": r2,
                 "rmse": rmse
             }
+    print(f"Linear model selected is {model_choice['name']}")
 
-    return best_model["pipeline"]
+    return model_choice["pipeline"]
 
 
 def save_model(filename, pipeline: Pipeline) -> None:
