@@ -17,7 +17,7 @@ from pathlib import Path
 from sklearn.model_selection import train_test_split
 from sklearn.feature_extraction import DictVectorizer
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.linear_model import LogisticRegression, LinearRegression, RidgeCV, LassoCV, ElasticNetCV
+from sklearn.linear_model import LogisticRegressionCV, LinearRegression, RidgeCV, LassoCV, ElasticNetCV
 from sklearn.metrics import roc_auc_score, mean_squared_error, r2_score
 from sklearn.pipeline import make_pipeline, Pipeline
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
@@ -311,15 +311,15 @@ def train_random_forest(data_clf: pd.DataFrame) -> Pipeline:
     min_samples_leaf = 1
     n = 325
 
-    pipeline = make_pipeline(
-        preprocessor_pipeline(df_train),
-        RandomForestClassifier(
+    pipeline = Pipeline([
+        ("preprocess", preprocessor_pipeline(df_train)),
+        ("model", RandomForestClassifier(
             n_estimators=n,
             max_depth=max_depth,
             min_samples_leaf=min_samples_leaf,
             random_state=1
-        )
-    )
+        ))
+    ])
     pipeline.fit(X_train, y_train)
 
     y_pred = pipeline.predict_proba(X_test)[:, 1]
@@ -331,7 +331,7 @@ def train_random_forest(data_clf: pd.DataFrame) -> Pipeline:
     return pipeline
 
 
-def train_logistic_regression(df: pd.DataFrame) -> Pipeline:
+def train_logistic_regression(df: pd.DataFrame, drop_ref_level=True) -> Pipeline:
     """Logistic regression based on parameter tuning from notebook"""
     print("\nTraining logistic classification of election outcome...")
     df_train, df_test = train_test_split(df, test_size=0.2, random_state=1)
@@ -343,14 +343,16 @@ def train_logistic_regression(df: pd.DataFrame) -> Pipeline:
 
     C = 1E-1  # Best value from testing in training.ipynb
 
-    pipeline = make_pipeline(
-        preprocessor_pipeline(df_train),
-        LogisticRegression(
-            C=C,
-            solver='liblinear', 
+    Cs = np.logspace(-2, 2, 10)
+    pipeline = Pipeline([
+        ("preprocess", preprocessor_pipeline(df_train, drop_ref_level=drop_ref_level)),
+        ("model", LogisticRegressionCV(
+            Cs=Cs,
+            solver='liblinear',
+            cv=5,
             max_iter=10000
-        )
-    )
+        ))
+    ])
     pipeline.fit(X_train, y_train)
 
     y_pred = pipeline.predict_proba(X_test)[:, 1]
@@ -436,13 +438,13 @@ def main() -> int:
     print("\nFeature columns:", ", ".join(FEATURES))
     print("\nCategorical columns:", ", ".join(CATEGORICAL_FEATURES), "\n")
 
-    pipeline = train_linear_regression(data_reg)
+    # pipeline = train_linear_regression(data_reg)
 
     # pipeline = train_random_forest(data_clf)
     # filename = PROJECT_ROOT / "data" / "random_forest_model.bin"
     # save_model(filename, pipeline)
 
-    # train_logistic_regression(data_clf)
+    train_logistic_regression(data_clf)
     
     return 0
 
