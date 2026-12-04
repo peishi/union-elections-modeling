@@ -291,7 +291,7 @@ def preprocessor_pipeline(df_train, drop_ref_level=True) -> ColumnTransformer:
     )
 
 
-def train_random_forest(data_clf: pd.DataFrame) -> Pipeline:
+def train_random_forest(data_clf: pd.DataFrame, drop_ref_level=False) -> Pipeline:
     """Only test, train split since validation was used in notebook portion
     
     Return model pipeline
@@ -307,12 +307,12 @@ def train_random_forest(data_clf: pd.DataFrame) -> Pipeline:
     print(f"Test: {len(X_test)} rows, Train: {len(X_train)} rows")
 
     # Based on parameter tuning in training.ipynb, below are the best parameters
-    max_depth = 30
+    max_depth = 20
     min_samples_leaf = 1
-    n = 325
+    n = 185
 
     pipeline = Pipeline([
-        ("preprocess", preprocessor_pipeline(df_train)),
+        ("preprocess", preprocessor_pipeline(df_train, drop_ref_level=drop_ref_level)),
         ("model", RandomForestClassifier(
             n_estimators=n,
             max_depth=max_depth,
@@ -326,7 +326,7 @@ def train_random_forest(data_clf: pd.DataFrame) -> Pipeline:
     auc = roc_auc_score(y_test, y_pred)
 
     print(f"With max_depth: {max_depth}, min_samples_leaf: {min_samples_leaf}, and n_estimators: {n}")
-    print(f"ROC AUC with full training data on test dataset is {auc}")
+    print(f"ROC AUC with full training data on test dataset is {auc:.6f}")
 
     return pipeline
 

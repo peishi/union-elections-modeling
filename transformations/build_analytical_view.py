@@ -19,7 +19,14 @@ file number whose coverage period ends (``pd_covered_to``) before the
 election date.
 
 Only ``RM`` and ``RC`` filings with a ``date_closed`` (i.e. completed cases)
-are included, and only the most recent election per case is kept.
+**and at least one election** are included, and only the most recent election
+per case is kept.
+
+A second view, ``analytical_filings``, keeps **every** closed ``RM``/``RC``
+filing — including cases that never reached an election — for measuring case
+withdrawal rates by industry.  Its ``voting_unit_description`` comes from the
+voting unit tied to the most recent election for the filing (NULL when there
+was no election).
 
 Vote totals come from ``tally`` (``votes_for_union`` / ``votes_against``).
 Elections whose tally has more than two options (a contested multi-union
@@ -233,6 +240,7 @@ base AS (
         ON pu."case_number" = f."case_number"
     WHERE f."case_type" IN ('RM', 'RC')
       AND f."date_closed" IS NOT NULL
+      AND e."election_id" IS NOT NULL
       AND e."election_id" NOT IN (
           SELECT t."election_id"
           FROM "tally" t
@@ -324,6 +332,65 @@ LEFT JOIN "ar_disbursements_total" ad
 
 
 INDUSTRY_LABELS_VIEW = "employer_industry_labels"
+
+CLOSED_CASES_VIEW = "analytical_filings"
+
+
+def closed_cases_view_sql(view_name: str) -> str:
+    """Build the all-closed-cases view used for industry classification.
+
+    Unlike ``analytical_elections`` this keeps **every** closed ``RM``/``RC``
+    filing, including cases that never reached an election, so withdrawal
+    rates can be measured across all closed cases.  ``voting_unit_description``
+    is taken from the voting unit tied to the most recent election for the
+    filing; a case with no election has no voting unit, so the description is
+    NULL.
+    """
+    return f"""
+CREATE OR REPLACE VIEW "{view_name}" AS
+WITH latest_election AS (
+    SELECT
+        "case_number",
+        "election_id",
+        "voting_unit_id",
+        "date" AS "election_date"
+    FROM (
+        SELECT
+            "case_number",
+            "election_id",
+            "voting_unit_id",
+            "date",
+            row_number() OVER (
+                PARTITION BY "case_number"
+                ORDER BY "date" DESC NULLS LAST, "election_id" DESC
+            ) AS election_rank
+        FROM "election"
+    ) ranked
+    WHERE election_rank = 1
+)
+SELECT
+    f."case_number",
+    f."case_type",
+    f."name" AS employer_name,
+    f."city",
+    f."state",
+    f."date_filed",
+    f."date_closed",
+    f."reason_closed",
+    (le."election_id" IS NOT NULL) AS has_election,
+    le."election_date",
+    le."election_id",
+    vu."voting_unit_id",
+    vu."unit_id",
+    vu."description" AS voting_unit_description
+FROM "filing" f
+LEFT JOIN latest_election le
+    ON le."case_number" = f."case_number"
+LEFT JOIN "voting_unit" vu
+    ON vu."voting_unit_id" = le."voting_unit_id"
+WHERE f."case_type" IN ('RM', 'RC')
+  AND f."date_closed" IS NOT NULL
+"""
 
 
 def industry_labels_view_sql() -> str:
@@ -431,6 +498,37 @@ def report(
             print(f"  {n_reports:>2} report(s): {elections:,} elections")
 
 
+def report_closed_cases(
+    connection: duckdb.DuckDBPyConnection, view_name: str
+) -> None:
+    row = connection.execute(
+        f"""
+        SELECT
+            count(*) AS rows,
+            count(*) FILTER (WHERE "has_election") AS with_election,
+            count(*) FILTER (WHERE NOT "has_election") AS without_election,
+            count(*) FILTER (
+                WHERE "voting_unit_description" IS NOT NULL
+                  AND trim("voting_unit_description") <> ''
+            ) AS with_description,
+            count(*) FILTER (
+                WHERE "reason_closed" IN (
+                    'Withdrawal Non-adjusted', 'Withdrawal Adjusted'
+                )
+            ) AS withdrawals
+        FROM "{view_name}"
+        """
+    ).fetchone()
+
+    print(f"\nView: {view_name}")
+    if row:
+        print(f"Closed RM/RC filings: {row[0]:,}")
+        print(f"  with an election: {row[1]:,}")
+        print(f"  without an election: {row[2]:,}")
+        print(f"  with a voting unit description: {row[3]:,}")
+        print(f"  withdrawn (by reason_closed): {row[4]:,}")
+
+
 def report_industry_labels(connection: duckdb.DuckDBPyConnection) -> None:
     row = connection.execute(
         f"""
@@ -496,6 +594,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         LOG.info("Building view %s ...", view_name)
         connection.execute(view_sql(view_name, has_labels=has_labels))
         report(connection, view_name, db_path)
+
+        LOG.info("Building view %s ...", CLOSED_CASES_VIEW)
+        connection.execute(closed_cases_view_sql(CLOSED_CASES_VIEW))
+        report_closed_cases(connection, CLOSED_CASES_VIEW)
 
         if has_labels:
             LOG.info("Building view %s ...", INDUSTRY_LABELS_VIEW)

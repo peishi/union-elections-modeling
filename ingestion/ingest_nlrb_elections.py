@@ -15,10 +15,13 @@ Tables written (all in the target DuckDB file):
     election_mode    election-mode / tally details (may be multiple per case)
     tally            per-option vote counts, keyed by election_id
     voting_unit      one row per bargaining unit, keyed by case_number (-> filing)
-    filing           one row per NLRB case referenced by the ingested elections
+    filing           all RM/RC cases, plus every case linked to an election
 
-By default the cutoff is the *election date* (2010-01-01), not the filing
-date.  Pass ``--since all`` to ingest every election in the source table.
+By default the cutoff is the *election date* (2010-01-01).  ``filing`` also
+includes every ``RM``/``RC`` case filed on or after the cutoff, whether or not
+it reached an election, so the closed-cases view can measure withdrawal rates
+across all closed filings.  Pass ``--since all`` to ingest everything in the
+source table.
 
 Usage
 -----
@@ -60,9 +63,16 @@ DEFAULT_SINCE = "2010-01-01"
 
 
 def _table_filter(table: str, since: str | None) -> str:
-    """Return the WHERE clause that ties ``table`` to the ingested elections."""
+    """Return the WHERE clause that selects rows for ``table``.
+
+    ``filing`` keeps every case linked to an ingested election (as before) and
+    additionally every ``RM``/``RC`` case filed in the window, whether or not it
+    reached an election.  The extra cases let the closed-cases view measure
+    withdrawal rates across all closed filings.  Every other table stays tied
+    to the ingested elections.
+    """
     if table == "election":
-        return "WHERE \"date\" >= :since" if since else ""
+        return 'WHERE "date" >= :since' if since else ""
 
     if table in {"election_result", "tally"}:
         if since:
@@ -73,9 +83,24 @@ def _table_filter(table: str, since: str | None) -> str:
             )
         return 'WHERE "election_id" IN (SELECT "election_id" FROM "election")'
 
-    # election_mode, filing and participant are keyed by case_number.  Using
-    # case_number (rather than election_id) keeps the 94 election_mode rows
-    # whose election_id is NULL but whose case is in range.
+    if table == "filing":
+        if since:
+            return (
+                'WHERE "case_number" IN (\n'
+                '    SELECT "case_number" FROM "election" WHERE "date" >= :since\n'
+                ")\n"
+                '   OR ("case_type" IN (\'RM\', \'RC\') AND "date_filed" >= :since)'
+            )
+        return (
+            'WHERE "case_number" IN (SELECT "case_number" FROM "election")\n'
+            '   OR "case_type" IN (\'RM\', \'RC\')'
+        )
+
+    # election_mode, participant and voting_unit are keyed by case_number.
+    # Using case_number (rather than election_id) keeps the 94 election_mode
+    # rows whose election_id is NULL but whose case is in range.  voting_unit
+    # only has rows for election-linked cases, so this covers every unit the
+    # views use.
     if since:
         return (
             'WHERE "case_number" IN (\n'
