@@ -24,9 +24,9 @@ per case is kept.
 
 A second view, ``analytical_filings``, keeps **every** closed ``RM``/``RC``
 filing — including cases that never reached an election — for measuring case
-withdrawal rates by industry.  Its ``voting_unit_description`` comes from the
-voting unit tied to the most recent election for the filing (NULL when there
-was no election).
+withdrawal rates by industry.  Its ``unit_description`` comes from the voting
+unit tied to the most recent election, falling back to the unit described in
+the petition (``sought_unit``); ``description_source`` records which was used.
 
 Vote totals come from ``tally`` (``votes_for_union`` / ``votes_against``).
 Elections whose tally has more than two options (a contested multi-union
@@ -341,10 +341,11 @@ def closed_cases_view_sql(view_name: str) -> str:
 
     Unlike ``analytical_elections`` this keeps **every** closed ``RM``/``RC``
     filing, including cases that never reached an election, so withdrawal
-    rates can be measured across all closed cases.  ``voting_unit_description``
-    is taken from the voting unit tied to the most recent election for the
-    filing; a case with no election has no voting unit, so the description is
-    NULL.
+    rates can be measured across all closed cases.  ``unit_description`` is the
+    best available bargaining-unit text: the voting unit tied to the most
+    recent election when there is one, otherwise the unit described in the
+    petition (``sought_unit``).  ``description_source`` records which one was
+    used.
     """
     return f"""
 CREATE OR REPLACE VIEW "{view_name}" AS
@@ -367,6 +368,26 @@ WITH latest_election AS (
         FROM "election"
     ) ranked
     WHERE election_rank = 1
+),
+sought_unit_desc AS (
+    SELECT
+        "case_number",
+        string_agg("unit_sought", ' || ' ORDER BY "unit_sought")
+            AS "sought_unit_description"
+    FROM (
+        SELECT
+            "case_number",
+            "unit_sought",
+            row_number() OVER (
+                PARTITION BY "case_number", "unit_sought"
+                ORDER BY "created_at"
+            ) AS rn
+        FROM "sought_unit"
+        WHERE "unit_sought" IS NOT NULL
+          AND trim("unit_sought") <> ''
+    ) dedup
+    WHERE rn = 1
+    GROUP BY "case_number"
 )
 SELECT
     f."case_number",
@@ -382,12 +403,26 @@ SELECT
     le."election_id",
     vu."voting_unit_id",
     vu."unit_id",
-    vu."description" AS voting_unit_description
+    COALESCE(
+        CASE
+            WHEN vu."description" IS NOT NULL AND trim(vu."description") <> ''
+                THEN vu."description"
+        END,
+        su."sought_unit_description"
+    ) AS unit_description,
+    CASE
+        WHEN vu."description" IS NOT NULL AND trim(vu."description") <> ''
+            THEN 'voting_unit'
+        WHEN su."sought_unit_description" IS NOT NULL
+            THEN 'sought_unit'
+    END AS description_source
 FROM "filing" f
 LEFT JOIN latest_election le
     ON le."case_number" = f."case_number"
 LEFT JOIN "voting_unit" vu
     ON vu."voting_unit_id" = le."voting_unit_id"
+LEFT JOIN sought_unit_desc su
+    ON su."case_number" = f."case_number"
 WHERE f."case_type" IN ('RM', 'RC')
   AND f."date_closed" IS NOT NULL
 """
@@ -508,9 +543,15 @@ def report_closed_cases(
             count(*) FILTER (WHERE "has_election") AS with_election,
             count(*) FILTER (WHERE NOT "has_election") AS without_election,
             count(*) FILTER (
-                WHERE "voting_unit_description" IS NOT NULL
-                  AND trim("voting_unit_description") <> ''
+                WHERE "unit_description" IS NOT NULL
+                  AND trim("unit_description") <> ''
             ) AS with_description,
+            count(*) FILTER (
+                WHERE "description_source" = 'voting_unit'
+            ) AS from_voting_unit,
+            count(*) FILTER (
+                WHERE "description_source" = 'sought_unit'
+            ) AS from_sought_unit,
             count(*) FILTER (
                 WHERE "reason_closed" IN (
                     'Withdrawal Non-adjusted', 'Withdrawal Adjusted'
@@ -525,8 +566,10 @@ def report_closed_cases(
         print(f"Closed RM/RC filings: {row[0]:,}")
         print(f"  with an election: {row[1]:,}")
         print(f"  without an election: {row[2]:,}")
-        print(f"  with a voting unit description: {row[3]:,}")
-        print(f"  withdrawn (by reason_closed): {row[4]:,}")
+        print(f"  with a unit description: {row[3]:,}")
+        print(f"    from voting_unit: {row[4]:,}")
+        print(f"    from sought_unit: {row[5]:,}")
+        print(f"  withdrawn (by reason_closed): {row[6]:,}")
 
 
 def report_industry_labels(connection: duckdb.DuckDBPyConnection) -> None:

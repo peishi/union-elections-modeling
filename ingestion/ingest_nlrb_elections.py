@@ -15,6 +15,7 @@ Tables written (all in the target DuckDB file):
     election_mode    election-mode / tally details (may be multiple per case)
     tally            per-option vote counts, keyed by election_id
     voting_unit      one row per bargaining unit, keyed by case_number (-> filing)
+    sought_unit      the bargaining unit described in the petition (RM/RC cases)
     filing           all RM/RC cases, plus every case linked to an election
 
 By default the cutoff is the *election date* (2010-01-01).  ``filing`` also
@@ -62,14 +63,35 @@ DEFAULT_BASE_URL = "https://labordata.bunkum.us/nlrb"
 DEFAULT_SINCE = "2010-01-01"
 
 
+def _filing_predicate(since: str | None) -> str:
+    """Predicate (no leading ``WHERE``) selecting the cases kept in ``filing``.
+
+    Every case linked to an ingested election is kept (as before), plus every
+    ``RM``/``RC`` case filed in the window, whether or not it reached an
+    election.
+    """
+    if since:
+        return (
+            '"case_number" IN (\n'
+            '    SELECT "case_number" FROM "election" WHERE "date" >= :since\n'
+            ")\n"
+            '   OR ("case_type" IN (\'RM\', \'RC\') AND "date_filed" >= :since)'
+        )
+    return (
+        '"case_number" IN (SELECT "case_number" FROM "election")\n'
+        '   OR "case_type" IN (\'RM\', \'RC\')'
+    )
+
+
 def _table_filter(table: str, since: str | None) -> str:
     """Return the WHERE clause that selects rows for ``table``.
 
     ``filing`` keeps every case linked to an ingested election (as before) and
     additionally every ``RM``/``RC`` case filed in the window, whether or not it
-    reached an election.  The extra cases let the closed-cases view measure
-    withdrawal rates across all closed filings.  Every other table stays tied
-    to the ingested elections.
+    reached an election.  ``sought_unit`` (the unit described in the petition)
+    covers the same cases, so the closed-cases view has a description even when
+    a case never reached a vote.  Every other table stays tied to the ingested
+    elections.
     """
     if table == "election":
         return 'WHERE "date" >= :since' if since else ""
@@ -84,16 +106,15 @@ def _table_filter(table: str, since: str | None) -> str:
         return 'WHERE "election_id" IN (SELECT "election_id" FROM "election")'
 
     if table == "filing":
-        if since:
-            return (
-                'WHERE "case_number" IN (\n'
-                '    SELECT "case_number" FROM "election" WHERE "date" >= :since\n'
-                ")\n"
-                '   OR ("case_type" IN (\'RM\', \'RC\') AND "date_filed" >= :since)'
-            )
+        return "WHERE " + _filing_predicate(since)
+
+    if table == "sought_unit":
+        predicate = _filing_predicate(since).replace("\n", "\n    ")
         return (
-            'WHERE "case_number" IN (SELECT "case_number" FROM "election")\n'
-            '   OR "case_type" IN (\'RM\', \'RC\')'
+            'WHERE "case_number" IN (\n'
+            '    SELECT "case_number" FROM "filing"\n'
+            f"    WHERE {predicate}\n"
+            ")"
         )
 
     # election_mode, participant and voting_unit are keyed by case_number.
@@ -162,6 +183,15 @@ TABLE_SPECS: tuple[TableSpec, ...] = (
         ),
         order_by='"voting_unit_id"',
         primary_key="voting_unit_id",
+    ),
+    TableSpec(
+        name="sought_unit",
+        columns=(
+            Column("case_number", "VARCHAR"),
+            Column("unit_sought", "VARCHAR"),
+            Column("created_at", "TIMESTAMP"),
+        ),
+        order_by='"case_number", "unit_sought"',
     ),
     TableSpec(
         name="election_mode",

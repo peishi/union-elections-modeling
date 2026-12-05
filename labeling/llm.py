@@ -2,7 +2,7 @@
 
 Used by the interactive UI and the batch labeling pipeline.  The Go lane
 requires an ``x-opencode-session`` header and a browser-like ``User-Agent``;
-it serves both the primary and fallback models over ``/chat/completions``.
+it serves the primary and fallback models over ``/chat/completions``.
 
 When the primary model is exhausted (HTTP 429 / quota-style errors) the client
 switches to ``fallback_model`` for the rest of the run and records which model
@@ -27,18 +27,30 @@ LOG = logging.getLogger("naics-llm")
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_BASE_URL = "https://opencode.ai/zen/go/v1"
 DEFAULT_MODEL = "gemini-4-argon"
-DEFAULT_FALLBACK_MODEL = "claude-haiku-5-5"
+CLAUDE_MODEL = "claude-haiku-5-5"
+GPT6_LUNA = "gpt-6-luna"
+MUSE_SPARK = "muse-spark-1.3-contributor"
+DEFAULT_FALLBACK_MODEL = GPT6_LUNA
 
-# Friendly aliases accepted anywhere a model name is passed.  Both models are
+# Friendly aliases accepted anywhere a model name is passed.  All models are
 # served by the same OpenAI-compatible endpoint, so they differ only by name.
 MODEL_ALIASES = {
     "gemini": DEFAULT_MODEL,
     "gemini-4": DEFAULT_MODEL,
     DEFAULT_MODEL: DEFAULT_MODEL,
-    "claude": DEFAULT_FALLBACK_MODEL,
-    "haiku": DEFAULT_FALLBACK_MODEL,
-    "claude-haiku": DEFAULT_FALLBACK_MODEL,
-    DEFAULT_FALLBACK_MODEL: DEFAULT_FALLBACK_MODEL,
+    "claude": CLAUDE_MODEL,
+    "haiku": CLAUDE_MODEL,
+    "claude-haiku": CLAUDE_MODEL,
+    CLAUDE_MODEL: CLAUDE_MODEL,
+    "gpt": GPT6_LUNA,
+    "gpt-6": GPT6_LUNA,
+    "luna": GPT6_LUNA,
+    GPT6_LUNA: GPT6_LUNA,
+    "muse": MUSE_SPARK,
+    "muse-spark": MUSE_SPARK,
+    "muse-spark-1.3": MUSE_SPARK,
+    "spark": MUSE_SPARK,
+    MUSE_SPARK: MUSE_SPARK,
 }
 
 

@@ -1,47 +1,64 @@
 # NAICS labeling
 
-Tools for assigning 2022 NAICS codes to employers in `analytical_elections`,
-for training a model that predicts an employer's industry. Labels live in the
-`llm_naics_labels` table in the project DuckDB.
+Human note: The README below this paragraph is entirely LLM written, with design decisions from human input.
+The goal was to determine the industry classification of each employer for a given NLRB election filing.
+I used the models available with a basic OpenCode Go subscription. Many model choices allowed in pipeline
+but initially started with Gemini 4 Argon to get highest quality results. Switching to cheaper models
+to get higher classification throughput and lower cost. Will review results and compare to determine quality.
+
+Tools for assigning 2022 NAICS codes to employers, for measuring industry at
+the employer level. Labels live in the `llm_naics_labels` table in the project
+DuckDB.
 
 Two entry points:
 
-- **`llm_pipeline.py`** — batch-classifies every unique employer with the LLM
-  and writes 2-digit and 3-digit codes (the primary path).
+- **`llm_pipeline.py`** — batch-classifies unique employers from
+  `analytical_filings` with the LLM and writes 2-digit and 3-digit codes (the
+  primary path). It only uses filings with a non-empty `unit_description`
+  (voting unit or petitioned `sought_unit`).
 - **`app.py`** — a small local web app for reviewing/correcting labels.
 
-Both require `analytical_elections` to exist (run
+Both require the transformation views to exist (run
 `transformations/build_analytical_view.py` first).
 
 ## Batch pipeline
 
 ```bash
-uv run python labeling/llm_pipeline.py --limit 20     # small test run
-uv run python labeling/llm_pipeline.py                # every unique employer
+uv run python labeling/llm_pipeline.py --limit 20     # random test batch
+uv run python labeling/llm_pipeline.py                # every unlabeled employer
 uv run python labeling/llm_pipeline.py --overwrite     # re-query existing rows
 uv run python labeling/llm_pipeline.py --model claude  # start with claude-haiku-5-5
 ```
+
+Employers come from `analytical_filings` where `unit_description` is non-empty,
+deduplicated by `employer_name`. Each run randomly samples employers that still
+have no label, so `--limit` gives a fresh, representative batch and runs remain
+resumable. `--election` restricts the source to filings that reached an
+election (`with`), didn't (`without`), or both (`all`, the default).
 
 Options:
 
 ```bash
 --db PATH          # database (default data/union_elections.duckdb)
---limit N          # process at most N employers
+--limit N          # process at most N randomly sampled employers
+--election MODE    # all (default), with, or without an election
 --overwrite        # re-query and replace already-labeled employers
 --one-step         # single call with both catalogs (instead of two-step)
 --workers N        # concurrent LLM requests (default 4)
 --model NAME       # model to start with (default gemini-4-argon)
---fallback-model   # model if the start model is exhausted (default: the other one)
+--fallback-model   # model if the start model is exhausted (default: gpt-6-luna)
 --base-url URL     # default https://opencode.ai/zen/go/v1
 --max-tokens N     # default 1024
 -v, --verbose
 ```
 
-`--model` (and `--fallback-model`) accept the full IDs `gemini-4-argon` and
-`claude-haiku-5-5`, or the aliases `gemini` / `gemini-4` and `claude` / `haiku`.
-Whichever model you start with, the fallback defaults to the *other* model, e.g.
-`--model claude` starts on `claude-haiku-5-5` and falls back to `gemini-4-argon`.
-Pass `--fallback-model` explicitly to override that.
+`--model` (and `--fallback-model`) accept the full IDs `gemini-4-argon`,
+`gpt-6-luna`, `claude-haiku-5-5`, and `muse-spark-1.3-contributor`, or the aliases `gemini` /
+`gemini-4`, `gpt` / `gpt-6` / `luna`, `claude` / `haiku`, and `muse` / `spark`.
+
+The fallback defaults to `gpt-6-luna`, except when you start on `gpt-6-luna`, in
+which case it defaults to `gemini-4-argon`. Pass `--fallback-model` explicitly to
+override that.
 
 For each unique employer it sends the employer name, filing year, city, state,
 and bargaining-unit description to the LLM and asks for the **two most likely
@@ -49,8 +66,8 @@ and bargaining-unit description to the LLM and asks for the **two most likely
 probability. This is done in **two steps** by default (2-digit first, then only
 the subsectors under the chosen sectors), which cuts token use roughly in half
 versus the `--one-step` single call. The static catalogs come first in each
-prompt so their prefix can be cached (this benefits the `claude-haiku-5-5`
-fallback; `gemini-4-argon` does not cache). Results are written incrementally
+prompt so their prefix can be cached (`claude-haiku-5-5` supports prompt caching;
+`gemini-4-argon` does not). Results are written incrementally
 (upserted by `employer_name`), so the run is resumable — by default
 already-labeled employers are skipped.
 
@@ -97,8 +114,9 @@ llm_naics_labels (
     completion_tokens  BIGINT,
     total_tokens       BIGINT,
     election_id        BIGINT,   -- representative case used for the label
-    voting_unit_id     BIGINT,   -- its bargaining unit
-    voting_unit_description VARCHAR,  -- unit text sent to the model
+    voting_unit_id     BIGINT,   -- its bargaining unit (NULL if only sought_unit)
+    unit_description   VARCHAR,  -- unit text sent to the model
+    description_source VARCHAR,  -- 'voting_unit' or 'sought_unit'
     created_at         TIMESTAMP DEFAULT now(),
     updated_at         TIMESTAMP DEFAULT now()
 )
@@ -109,15 +127,27 @@ code, its title, and the model's probability. The range sectors (`31-33`,
 `44-45`, `48-49`) are kept as-is. Rows are keyed by `employer_name`, so one row
 covers every case of that employer.
 
-The pipeline also records the representative `election_id`, its
-`voting_unit_id`, and the `voting_unit_description` that was used as input.
-Rows written before these columns existed keep `NULL`; re-run those employers
-with `--overwrite` to populate them.
+The pipeline records the representative `election_id`, its `voting_unit_id`,
+the `unit_description` used as input, and whether that text came from
+`voting_unit` or `sought_unit`. Rows written before these columns existed keep
+`NULL`; re-run those employers with `--overwrite` to populate them.
 
 ## Relating labels to filings
 
-The transformation step (`transformations/build_analytical_view.py`) connects
-labels to the rest of the database by exact `employer_name`:
+Labels are keyed by `employer_name`, so they join back to `analytical_filings`
+directly to compute outcome rates (e.g. a withdrawal rate by industry):
+
+```sql
+SELECT l.naics_3, count(*) AS cases,
+       avg(CASE WHEN f.reason_closed IN
+             ('Withdrawal Non-adjusted','Withdrawal Adjusted') THEN 1 ELSE 0 END) AS withdrawal_rate
+FROM analytical_filings f
+JOIN llm_naics_labels l USING (employer_name)
+GROUP BY l.naics_3
+```
+
+The transformation step (`transformations/build_analytical_view.py`) also
+connects labels to the rest of the database by exact `employer_name`:
 
 - `analytical_elections` gains `naics_2`, `naics_3`, and `llm_to_naics` (the
   model that produced the label). Unlabeled employers are `NULL`.
@@ -135,7 +165,7 @@ Both entry points call OpenCode Go's OpenAI-compatible endpoint
 (`POST https://opencode.ai/zen/go/v1/chat/completions`) using `OPENCODE_GO_API`
 from `.env` or the environment. The API requires an `x-opencode-session` header
 and a browser-like `User-Agent`, which the client sets. Primary model is
-`gemini-4-argon`; the pipeline falls back to `claude-haiku-5-5` on exhaustion.
+`gemini-4-argon`; the pipeline falls back to `gpt-6-luna` on exhaustion.
 
 ## NAICS data
 

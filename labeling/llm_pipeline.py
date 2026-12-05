@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Batch-label unique employers in ``analytical_elections`` with NAICS codes.
+"""Batch-label unique employers from ``analytical_filings`` with NAICS codes.
+
+Only filings with a non-empty ``unit_description`` (the voting-unit text, or
+the petitioned unit from ``sought_unit`` when there was no election) are used,
+so every employer has text for the classifier.  Employers are deduplicated and
+the next batch is drawn **randomly** from those still missing a label, which
+keeps ``--limit`` runs representative instead of always taking the same rows.
 
 By default each employer is classified in **two steps** to keep prompts small:
 
@@ -9,9 +15,9 @@ By default each employer is classified in **two steps** to keep prompts small:
 
 Both steps use the employer name, filing year, city, state and bargaining unit
 description.  The static catalogs come first in each prompt and the employer
-details last, so the cacheable prefix is shared across calls (this helps the
-``claude-haiku-5-5`` fallback, which supports prompt caching; ``gemini-4-argon``
-does not cache).  Pass ``--one-step`` for the original single-call prompt.
+details last, so the cacheable prefix is shared across calls (``claude-haiku-5-5``
+supports prompt caching; ``gemini-4-argon`` does not).  Pass ``--one-step`` for
+the original single-call prompt.
 
 Results are written incrementally to ``llm_naics_labels`` (one row per
 employer, upserted).  By default already-labeled employers are skipped, so the
@@ -19,10 +25,10 @@ run is resumable; ``--overwrite`` re-queries and replaces existing rows.  The
 old interactive ``naics_labels`` table is dropped.
 
 The starting model is ``gemini-4-argon`` by default; choose another with
-``--model`` (``gemini`` or ``claude`` aliases work).  On exhaustion the client
-switches to the fallback model — by default the other one — and records the
-model that produced each row.  Token consumption is accumulated from the API
-responses and printed at the end.
+``--model`` (``gemini``, ``claude``, ``gpt`` and ``muse`` aliases work).  On
+exhaustion the client switches to the fallback model — ``gpt-6-luna`` by
+default — and records the model that produced each row.  Token consumption is
+accumulated from the API responses and printed at the end.
 
 Usage
 -----
@@ -31,6 +37,8 @@ Usage
     uv run python labeling/llm_pipeline.py --overwrite        # replace labels
     uv run python labeling/llm_pipeline.py --one-step         # single-call mode
     uv run python labeling/llm_pipeline.py --model claude     # start with Haiku
+    uv run python labeling/llm_pipeline.py --model gpt        # start with GPT-6 Luna
+    uv run python labeling/llm_pipeline.py --election without # only no-election cases
 """
 
 from __future__ import annotations
@@ -48,10 +56,13 @@ from typing import Any, Sequence
 import duckdb
 
 from llm import (
+    CLAUDE_MODEL,
     DEFAULT_BASE_URL,
     DEFAULT_FALLBACK_MODEL,
     DEFAULT_MODEL,
+    GPT6_LUNA,
     LLMClient,
+    MUSE_SPARK,
     resolve_model,
 )
 
@@ -76,7 +87,8 @@ CREATE TABLE IF NOT EXISTS "llm_naics_labels" (
     "total_tokens"       BIGINT,
     "election_id"        BIGINT,
     "voting_unit_id"     BIGINT,
-    "voting_unit_description" VARCHAR,
+    "unit_description"   VARCHAR,
+    "description_source" VARCHAR,
     "created_at"         TIMESTAMP DEFAULT now(),
     "updated_at"         TIMESTAMP DEFAULT now()
 )
@@ -86,8 +98,8 @@ INSERT OR REPLACE INTO "llm_naics_labels" (
     "employer_name", "naics_2", "naics_3", "rationale", "query_text",
     "raw_response", "model", "prompt_tokens", "completion_tokens",
     "total_tokens", "election_id", "voting_unit_id",
-    "voting_unit_description", "updated_at"
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, now())
+    "unit_description", "description_source", "updated_at"
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, now())
 """
 
 
@@ -114,7 +126,7 @@ def _employer_block(employer: dict[str, Any]) -> str:
         part for part in (employer.get("city"), employer.get("state")) if part
     ) or "unknown"
     year = employer.get("filing_year") or "unknown"
-    description = employer.get("voting_unit_description") or "unknown"
+    description = employer.get("unit_description") or "unknown"
     return (
         f"Name: {employer['employer_name']}\n"
         f"Filing year: {year}\n"
@@ -288,6 +300,31 @@ class LabelWriter:
         self._connection = duckdb.connect(str(self.db_path))
         with self._lock:
             self._connection.execute(SCHEMA_SQL)
+            self._migrate()
+
+    def _migrate(self) -> None:
+        """Bring an older labels table up to the current schema."""
+        columns = {
+            row[0]
+            for row in self._connection.execute(
+                "SELECT column_name FROM information_schema.columns "
+                "WHERE table_name = 'llm_naics_labels'"
+            ).fetchall()
+        }
+        if "unit_description" not in columns and (
+            "voting_unit_description" in columns
+        ):
+            self._connection.execute(
+                'ALTER TABLE "llm_naics_labels" '
+                'RENAME COLUMN "voting_unit_description" TO "unit_description"'
+            )
+            columns.discard("voting_unit_description")
+            columns.add("unit_description")
+        if "description_source" not in columns:
+            self._connection.execute(
+                'ALTER TABLE "llm_naics_labels" '
+                'ADD COLUMN "description_source" VARCHAR'
+            )
 
     def upsert(self, row: Sequence[Any]) -> None:
         with self._lock:
@@ -305,60 +342,84 @@ WITH picked AS (
         a."city",
         a."state",
         EXTRACT(YEAR FROM a."date_filed") AS "filing_year",
-        a."voting_unit_description",
+        a."unit_description",
+        a."description_source",
+        a."case_number",
         a."election_id",
         a."voting_unit_id"
-    FROM "analytical_elections" a
+    FROM "analytical_filings" a
     WHERE a."employer_name" IS NOT NULL
+      AND a."unit_description" IS NOT NULL
+      AND trim(a."unit_description") <> ''
+      {election_filter}
+      {label_filter}
     QUALIFY row_number() OVER (
         PARTITION BY a."employer_name"
-        ORDER BY (a."voting_unit_description" IS NOT NULL) DESC,
+        ORDER BY (a."description_source" = 'voting_unit') DESC,
+                 (a."unit_description" IS NOT NULL) DESC,
+                 a."date_filed" DESC NULLS LAST,
                  a."case_number"
     ) = 1
 )
 SELECT "employer_name", "city", "state", "filing_year",
-       "voting_unit_description", "election_id", "voting_unit_id"
+       "unit_description", "description_source", "case_number",
+       "election_id", "voting_unit_id"
 FROM picked
-ORDER BY "employer_name"
+ORDER BY random()
+{limit_clause}
 """
 
 
 def fetch_employers(
-    db_path: Path, overwrite: bool, limit: int | None
+    db_path: Path, overwrite: bool, limit: int | None, election: str = "all"
 ) -> list[dict[str, Any]]:
+    election_filter = {
+        "all": "",
+        "with": 'AND a."has_election"',
+        "without": 'AND NOT a."has_election"',
+    }.get(election, "")
     connection = duckdb.connect(str(db_path), read_only=True)
     try:
-        existing: set[str] = set()
-        if not overwrite:
-            try:
-                existing = {
-                    row[0]
-                    for row in connection.execute(
-                        'SELECT "employer_name" FROM "llm_naics_labels"'
-                    ).fetchall()
-                }
-            except duckdb.CatalogException:
-                existing = set()
-        rows = connection.execute(EMPLOYERS_SQL).fetchall()
+        has_labels = bool(
+            connection.execute(
+                "SELECT count(*) FROM duckdb_tables() "
+                "WHERE table_name = 'llm_naics_labels'"
+            ).fetchone()[0]
+        )
+        label_filter = (
+            ""
+            if overwrite or not has_labels
+            else (
+                'AND NOT EXISTS (\n'
+                '    SELECT 1 FROM "llm_naics_labels" l\n'
+                '    WHERE l."employer_name" = a."employer_name"\n'
+                ')'
+            )
+        )
+        sql = EMPLOYERS_SQL.format(
+            election_filter=election_filter,
+            label_filter=label_filter,
+            limit_clause="LIMIT ?" if limit is not None else "",
+        )
+        params: list[Any] = [] if limit is None else [limit]
+        rows = connection.execute(sql, params).fetchall()
     finally:
         connection.close()
 
-    employers = [
+    return [
         {
             "employer_name": row[0],
             "city": row[1],
             "state": row[2],
             "filing_year": row[3],
-            "voting_unit_description": row[4],
-            "election_id": row[5],
-            "voting_unit_id": row[6],
+            "unit_description": row[4],
+            "description_source": row[5],
+            "case_number": row[6],
+            "election_id": row[7],
+            "voting_unit_id": row[8],
         }
         for row in rows
-        if overwrite or row[0] not in existing
     ]
-    if limit is not None:
-        employers = employers[:limit]
-    return employers
 
 
 # ---------------------------------------------------------------------------
@@ -399,7 +460,8 @@ def _record(
             usage.get("total_tokens", 0),
             employer["election_id"],
             employer["voting_unit_id"],
-            employer["voting_unit_description"],
+            employer["unit_description"],
+            employer["description_source"],
         )
     )
 
@@ -502,6 +564,15 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--db", type=Path, default=DEFAULT_DB)
     parser.add_argument("--limit", type=int, default=None, help="process at most N employers")
     parser.add_argument(
+        "--election",
+        choices=("all", "with", "without"),
+        default="all",
+        help=(
+            "label filings with an election ('with'), without one ('without'), "
+            "or both ('all')"
+        ),
+    )
+    parser.add_argument(
         "--overwrite",
         action="store_true",
         help="re-query and replace existing labels",
@@ -518,8 +589,9 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         type=_model_arg,
         metavar="NAME",
         help=(
-            f"model to start with: {DEFAULT_MODEL} or {DEFAULT_FALLBACK_MODEL} "
-            "(aliases: gemini, gemini-4, claude, haiku)"
+            f"model to start with: {DEFAULT_MODEL}, {GPT6_LUNA}, "
+            f"{CLAUDE_MODEL} or {MUSE_SPARK} "
+            "(aliases: gemini, gpt, claude, muse)"
         ),
     )
     parser.add_argument(
@@ -527,7 +599,11 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         default=argparse.SUPPRESS,
         type=_model_arg,
         metavar="NAME",
-        help="model used if the starting model is exhausted (default: the other model)",
+        help=(
+            "model used if the starting model is exhausted "
+            f"(default: {DEFAULT_FALLBACK_MODEL}; {DEFAULT_MODEL} when "
+            f"starting on {DEFAULT_FALLBACK_MODEL})"
+        ),
     )
     parser.add_argument("--base-url", default=DEFAULT_BASE_URL)
     parser.add_argument("--max-tokens", type=int, default=1024)
@@ -545,7 +621,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
 
     catalogs = load_catalogs()
-    employers = fetch_employers(args.db, args.overwrite, args.limit)
+    employers = fetch_employers(
+        args.db, args.overwrite, args.limit, election=args.election
+    )
     if not employers:
         LOG.info("No employers to label (use --overwrite to re-query).")
         return 0

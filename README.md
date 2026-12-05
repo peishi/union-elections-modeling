@@ -2,7 +2,9 @@
 
 This project aims to quantify which industries are easiest and hardest to unionize. 
 
-It uses National Labor Relations Board (NRLB) union election data from 2010 to the present and an LLM pipeline which classifies each NLRB filing into an industry based on data from each filing like the employer name, location, year, and description of the employees allowed to vote in the election. Machine learning models are built on the election data to control for factors that might affect elections independent of industry like state (different state laws) and year (time varying trend). The industry difficulty is calculated using G-computation on the resulting models, which gives a comparable metric across models. The industry classification is defined by the North American Industry Classification System (NAICS) 
+It uses National Labor Relations Board (NRLB) union election data from 2010 to the present and an LLM pipeline which classifies each NLRB filing into an industry based on data from each filing like the employer name, location, year, and description of the employees allowed to vote in the election. Machine learning models are built on the election data to control for factors that might affect elections independent of industry like state (different state laws) and year (time varying trend). The industry difficulty is calculated using G-computation on the resulting models, which gives a comparable metric across models. The industry classification is defined by the North American Industry Classification System (NAICS)
+
+![Industry differences](docs/gcomp_winprob_randomforest.png)
 
 This project began as a machine learning project on union election outcomes to try to learn what factors play the largest role in election success. With available datasets, I was originally interested in the extent to which representational spending by union locals impacts election outcomes using OLMS LM-2 filing data, but the resulting models showed weak relationship between spending and election success, so I focused on determining industry difficulty of unionizing instead.
 
@@ -23,8 +25,8 @@ Specifically, we ingest the following datasets (composed of multiple tables) int
 ## Project Design
 The project proceeds in 3 steps
 - **Ingestion**: Of 8 tables from the labordata website, keeping same schema
+- **Labeling**: Of employers in each election. Label enough to give reasonable sample for modeling.
 - **Transformation**: Joining raw data into a single flat SQL view for analysis
-- **Labeling**: Run separately, with data joined later.
 - **Modeling**: With feature engineering and initial model evaluation
 
 Folder structure
@@ -72,9 +74,6 @@ uv sync
 The model pipeline (DictVectorizer -> RandomForestClassifier) is pickled after `modeling/training.py` and loaded by `modeling/predict.py`
 to run "predictions" on any new data. NOTE: since the model is intended to be an explanatory model and not a predictive one,
 it includes "turnout" as a feature variable even though turnout would be known only after election. 
-
-Though one could imagine using the model to predict what the outcome probability is for different levels of turnout before an election
-to get a sense of what level might be necessary to predict an election success.
 
 For model training, you first have to ingest all of the data and transform it. See sections below for what is happening in
 each of those steps. In commands below, just listing what you should run to get to a final model deployment.
@@ -126,6 +125,7 @@ All output goes to `data/union_elections.duckdb`.
 | `election_mode` | `ingest_nlrb_elections.py` | additional detail on elections from FOIA |
 | `tally` | `ingest_nlrb_elections.py` | per-option vote counts, keyed by `election_id` |
 | `voting_unit` | `ingest_nlrb_elections.py` | bargaining-unit descriptions, keyed by `case_number` (→ `filing`) |
+| `sought_unit` | `ingest_nlrb_elections.py` | bargaining unit described in the petition (available before an election) |
 | `filing` | `ingest_nlrb_elections.py` | all `RM`/`RC` cases, plus every case linked to an ingested election |
 | `participant` | `ingest_nlrb_elections.py` | participants for the election-linked cases |
 | `lm_data` | `ingest_union_finances.py` | one row per OLMS annual report |
@@ -170,8 +170,10 @@ Transformation-specific:
 
 ## Industry labeling
 
-The `labeling/` folder assigns 2022 NAICS codes to employers in
-`analytical_elections` for training an industry classifier. 
+The `labeling/` folder assigns 2022 NAICS codes to employers using the
+`analytical_filings` view, which includes closed cases that never reached an
+election. That lets the labels be joined back to all closed filings to measure
+a withdrawal rate by industry.
 
 I was originally going to train a neural network or transformer model to try to predict 
 industry based on name and description of voting/bargaining unit, but given that
@@ -184,12 +186,15 @@ description of voting unit, and the 20 or 96 NAICS classifications to be classif
 Labels are stored in `llm_naics_labels`, with each employer's top-2 two-digit sectors and top-2
 three-digit subsectors (plus probabilities, the query text, and token usage).
 
-- `labeling/llm_pipeline.py` batch-classifies every unique employer with an LLM
-  and writes incrementally (resumable, token totals printed at the end):
+- `labeling/llm_pipeline.py` batch-classifies unique employers that have a
+  `unit_description` (voting unit or petitioned `sought_unit`) and writes
+  incrementally (resumable, token totals printed at the end). Each run randomly
+  samples employers that are still unlabeled, so `--limit` batches are
+  representative rather than always taking the same rows:
 
 ```bash
-uv run python labeling/llm_pipeline.py --limit 20   # test run
-uv run python labeling/llm_pipeline.py              # all employers
+uv run python labeling/llm_pipeline.py --limit 20   # random test batch
+uv run python labeling/llm_pipeline.py              # all unlabeled employers
 ```
 
 - `labeling/app.py` is a local web UI for reviewing/correcting labels:
@@ -274,12 +279,19 @@ It contains one row per filing with:
   `state`, `date_filed`, `date_closed`, `reason_closed`.
 - `has_election` (`true` when the case had at least one election),
   `election_date`, and `election_id`.
-- `voting_unit_id`, `unit_id`, and `voting_unit_description` from the voting
-  unit tied to the **most recent election** for the filing. Cases with no
-  election have no voting unit, so these are `NULL`.
+- `unit_description` and `description_source`: the best available bargaining-unit
+  text. It prefers the voting unit tied to the **most recent election**
+  (`description_source = 'voting_unit'`); when there is no usable election
+  description it falls back to the unit described in the petition
+  (`sought_unit.unit_sought`, `description_source = 'sought_unit'`). Only a
+  small number of filings have neither, in which case both are `NULL`.
+- `voting_unit_id` and `unit_id`, from the most recent election's voting unit
+  when one exists.
 
 Use `reason_closed` to identify withdrawals (e.g. `Withdrawal Non-adjusted` /
 `Withdrawal Adjusted`) against the full set of closed cases as the denominator.
+The industry label (keyed by `employer_name`) can be joined back here to compute
+a withdrawal rate by industry.
 
 ### `employer_industry_labels`
 
