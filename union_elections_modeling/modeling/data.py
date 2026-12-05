@@ -1,3 +1,5 @@
+"""Classification and regression datasets with filtering
+"""
 import json
 import duckdb
 import pandas as pd
@@ -41,7 +43,7 @@ def dedupe_elections(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def preprocess_filter_elections(df: pd.DataFrame) -> pd.DataFrame:
+def parse_filter_view(df: pd.DataFrame) -> pd.DataFrame:
     """Remove elections that we don't want
     
     Should consider only single labor organization elections which is the vast majority.
@@ -106,7 +108,7 @@ def build_basic_dataset() -> pd.DataFrame:
     """Data flow for all datasets"""
     df = load_view()
     df = dedupe_elections(df)
-    df = preprocess_filter_elections(df)
+    df = parse_filter_view(df)
     return df
 
 

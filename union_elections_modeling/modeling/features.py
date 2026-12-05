@@ -1,3 +1,9 @@
+"""Preprocessing and feature column calculations on NLRB election and OLMS finance data.
+
+Also feature column definition
+
+Used as module to be called by train.py
+"""
 import pandas as pd
 import numpy as np
 import datetime

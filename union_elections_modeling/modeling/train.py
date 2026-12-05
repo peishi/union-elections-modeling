@@ -1,14 +1,9 @@
 #!/usr/bin/env python3
-"""Load the analytical election view and prepare modeling datasets.
-
-Targets
--------
-Classification
-    ``success = reason_closed == "Certific. of Representative"``
+"""Train models on elections data
 
 Usage
 -----
-    uv run python modeling/training.py
+    uv run python modeling/train.py
 """
 import numpy as np
 import pandas as pd
@@ -123,7 +118,7 @@ def train_logistic_regression(cfg: logisticRegressionModelConfig) -> Pipeline:
 
 
 def train_linear_regression(cfg: linearRegressionModelConfig) -> Pipeline:
-    """Regularized training of linear models"""
+    """Linear models with different form of regularization"""
     print("\nTraining linear regression on vote margin...")
 
     df = build_regression_dataset()
