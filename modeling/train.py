@@ -1,0 +1,211 @@
+#!/usr/bin/env python3
+"""Load the analytical election view and prepare modeling datasets.
+
+Targets
+-------
+Classification
+    ``success = reason_closed == "Certific. of Representative"``
+
+Usage
+-----
+    uv run python modeling/training.py
+"""
+import numpy as np
+import pandas as pd
+import pickle
+
+from __future__ import annotations
+
+from pathlib import Path
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.linear_model import LogisticRegressionCV, LinearRegression, RidgeCV, LassoCV, ElasticNetCV
+from sklearn.metrics import roc_auc_score, mean_squared_error, r2_score
+from sklearn.pipeline import Pipeline
+from pydantic import BaseModel
+from typing import Literal
+
+from data import PROJECT_ROOT, CLF_TARGET, REG_TARGET, build_regression_dataset, build_classification_dataset
+from features import FEATURES, preprocessor_pipeline 
+
+
+class randomForestModelConfig(BaseModel):
+    """Hyperparameters selected from experiments
+    
+    Random forest model does not require dropping a reference level 
+    when one hot encoding.
+    """
+    max_depth: int = 20
+    min_samples_leaf: int = 1
+    n_estimators: int = 185
+    drop_ref_level: bool = False
+    random_state: int = 1
+
+
+class logisticRegressionModelConfig(BaseModel):
+    drop_ref_level: bool = True
+    C: float = 1E-1  # Value from testing in training.ipynb but logisticRegressionCV can just select best value automatically
+    solver: Literal['lbfgs', 'liblinear'] = 'liblinear'
+    cv_folds: int = 5,
+    max_iter: int = 10000
+
+
+class linearRegressionModelConfig(BaseModel):
+    drop_ref_level: bool = True
+    select_model: Literal['Linear', 'Ridge', 'Lasso', 'ElasticNet']
+    solver: Literal['lbfgs', 'liblinear'] = 'liblinear'
+    cv_folds: int = 5,
+    max_iter: int = 10000
+
+
+def train_random_forest(cfg: randomForestModelConfig) -> Pipeline:
+    """Random forest: best model for this dataset"""
+    print("\nTraining random forest classifier on election outcome...")
+
+    data = build_classification_dataset()
+    df_train, df_test = train_test_split(data, test_size=0.2, random_state=1)
+
+    y_train = df_train[CLF_TARGET]
+    y_test = df_test[CLF_TARGET]
+    X_train, X_test = df_train[FEATURES], df_test[FEATURES]
+
+    print(f"Test: {len(X_test)} rows, Train: {len(X_train)} rows")
+
+    pipeline = Pipeline([
+        ("preprocess", preprocessor_pipeline(df_train, drop_ref_level=cfg.drop_ref_level)),
+        ("model", RandomForestClassifier(
+            n_estimators=cfg.n_estimators,
+            max_depth=cfg.max_depth,
+            min_samples_leaf=cfg.min_samples_leaf,
+            random_state=cfg.random_state
+        ))
+    ])
+    pipeline.fit(X_train, y_train)
+
+    y_pred = pipeline.predict_proba(X_test)[:, 1]
+    auc = roc_auc_score(y_test, y_pred)
+
+    print(f"With max_depth: {cfg.max_depth}, min_samples_leaf: {cfg.min_samples_leaf}, and n_estimators: {cfg.n_estimators}")
+    print(f"ROC AUC with full training data on test dataset is {auc:.6f}")
+
+    return pipeline
+
+
+def train_logistic_regression(cfg: logisticRegressionModelConfig) -> Pipeline:
+    """Logistic regression based on parameter tuning from notebook"""
+    print("\nTraining logistic classification of election outcome...")
+
+    df = build_classification_dataset()
+    df_train, df_test = train_test_split(df, test_size=0.2, random_state=1)
+
+    y_train =  df_train[CLF_TARGET].values
+    y_test = df_test[CLF_TARGET].values
+    X_train, X_test = df_train[FEATURES], df_test[FEATURES]
+
+    Cs = np.logspace(-2, 2, 10)
+
+    pipeline = Pipeline([
+        ("preprocess", preprocessor_pipeline(df_train, drop_ref_level=cfg.drop_ref_level)),
+        ("model", LogisticRegressionCV(
+            Cs=Cs,
+            solver=cfg.solver,
+            cv=cfg.cv_folds,
+            max_iter=cfg.max_iter,
+        ))
+    ])
+    pipeline.fit(X_train, y_train)
+
+    y_pred = pipeline.predict_proba(X_test)[:, 1]
+    auc = roc_auc_score(y_test, y_pred)
+    print(f"ROC AUC with full training data on test data: {auc:.2f}")
+
+    return pipeline
+
+
+def train_linear_regression(cfg: linearRegressionModelConfig) -> Pipeline:
+    """Regularized training of linear models"""
+    print("\nTraining linear regression on vote margin...")
+
+    df = build_regression_dataset()
+    df_train, df_test = train_test_split(df, test_size=0.2, random_state=1)
+
+    y_train =  df_train[REG_TARGET].values
+    y_test = df_test[REG_TARGET].values
+
+    alphas = np.logspace(-3, 3, 50)
+    l1_ratios = [.1, .5, .7, .9, .95, 1]
+
+    models = {
+        "Linear": Pipeline([
+            ("preprocess", preprocessor_pipeline(df_train, drop_ref_level=cfg.drop_ref_level)),
+            ("model", LinearRegression()),
+        ]),
+        "Ridge": Pipeline([
+            ("preprocess", preprocessor_pipeline(df_train, drop_ref_level=cfg.drop_ref_level)),
+            ("model", RidgeCV(alphas=alphas, cv=cfg.cv_folds)),
+        ]),
+        "Lasso": Pipeline([
+            ("preprocess", preprocessor_pipeline(df_train, drop_ref_level=cfg.drop_ref_level)),
+            ("model", LassoCV(alphas=alphas, cv=cfg.cv_folds, max_iter=cfg.max_iter)),
+        ]),
+        "ElasticNet": Pipeline([
+            ("preprocess", preprocessor_pipeline(df_train, drop_ref_level=cfg.drop_ref_level)),
+            ("model", ElasticNetCV(l1_ratio=l1_ratios, alphas=alphas, cv=cfg.cv_folds, max_iter=cfg.max_iter)),
+        ]),
+    }
+
+    if cfg.select_model:
+        print(f"Selecting specific linear mode: {cfg.select_model}")
+        models = {cfg.select_model: models.get(cfg.select_model)}
+
+    model_choice = {"pipeline": None, "r2": 0, "rmse": np.inf}
+    for name, pipe in models.items():
+        pipe.fit(df_train[FEATURES], y_train)
+        pred = pipe.predict(df_test[FEATURES])
+        rmse = np.sqrt(mean_squared_error(y_test, pred))
+        r2 = r2_score(y_test, pred)
+        est = pipe.named_steps["model"]
+        print(f"{name:10s} RMSE: {rmse:.4f}  R^2: {r2:.4f}"
+            + (f"  alpha: {est.alpha_:.4f}  " if name != "Linear" else "")
+            + (f"  l1_ratio: {est.l1_ratio_}" if name == "ElasticNet" else "")
+        )
+        if rmse < model_choice['rmse']:
+            model_choice = {
+                "name": name,
+                "pipeline": pipe,
+                "r2": r2,
+                "rmse": rmse
+            }
+    print(f"Linear model selected is {model_choice['name']}")
+
+    return model_choice["pipeline"]
+
+
+def save_model(filename, pipeline: Pipeline) -> None:
+    """"""
+    with open(filename, 'wb') as f_out:
+        pickle.dump(pipeline, f_out)
+
+    print(f"Model saved to {Path(filename).resolve()}")
+
+
+def main() -> int:
+    pipeline = train_random_forest(
+        randomForestModelConfig()
+    )
+    filename = PROJECT_ROOT / "data" / "random_forest_model.bin"
+    save_model(filename, pipeline)
+
+    train_linear_regression(
+        linearRegressionModelConfig(drop_ref_level=True)
+    )
+
+    train_logistic_regression(
+        logisticRegressionModelConfig(drop_ref_level=True)
+    )
+    
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
