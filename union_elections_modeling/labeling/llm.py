@@ -24,7 +24,11 @@ from typing import Any, Sequence
 
 LOG = logging.getLogger("naics-llm")
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = next(
+    (parent for parent in Path(__file__).resolve().parents
+     if (parent / "pyproject.toml").is_file()),
+    Path(__file__).resolve().parents[2],
+)
 DEFAULT_BASE_URL = "https://opencode.ai/zen/go/v1"
 DEFAULT_MODEL = "gemini-4-argon"
 CLAUDE_MODEL = "claude-haiku-5-5"
@@ -52,6 +56,22 @@ MODEL_ALIASES = {
     "spark": MUSE_SPARK,
     MUSE_SPARK: MUSE_SPARK,
 }
+
+# Per-model default max output tokens.  Reasoning models (muse-spark, gpt-6-luna)
+# spend tokens on internal chain-of-thought before the visible answer, and the
+# budget covers both, so they get a larger ceiling than the plain models.
+DEFAULT_MAX_TOKENS = 2048
+MODEL_MAX_TOKENS = {
+    DEFAULT_MODEL: 2048,   # gemini-4-argon
+    CLAUDE_MODEL: 8192,    # claude-haiku-5-5
+    GPT6_LUNA: 8192,       # gpt-6-luna
+    MUSE_SPARK: 8192,      # muse-spark-1.3-contributor
+}
+
+
+def max_tokens_for(model: str) -> int:
+    """Return the default max output tokens for ``model``."""
+    return MODEL_MAX_TOKENS.get(model, DEFAULT_MAX_TOKENS)
 
 
 def resolve_model(name: str) -> str:
@@ -220,13 +240,14 @@ class LLMClient:
     # -- public ------------------------------------------------------------
 
     def chat(
-        self, messages: Sequence[dict], max_tokens: int = 1024
+        self, messages: Sequence[dict], max_tokens: int | None = None
     ) -> ChatResult:
         last_error: Exception | None = None
         for attempt in range(1, self.retries + 1):
             model = self.active_model
+            limit = max_tokens if max_tokens is not None else max_tokens_for(model)
             try:
-                body = self._post(model, messages, max_tokens)
+                body = self._post(model, messages, limit)
                 usage = _extract_usage(body.get("usage"))
                 self._record(model, usage)
                 message = body["choices"][0]["message"]

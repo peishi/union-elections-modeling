@@ -17,7 +17,11 @@ import duckdb
 
 from sampler import sample_unlabeled
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = next(
+    (parent for parent in Path(__file__).resolve().parents
+     if (parent / "pyproject.toml").is_file()),
+    Path(__file__).resolve().parents[2],
+)
 DEFAULT_DB = PROJECT_ROOT / "data" / "union_elections.duckdb"
 
 SCHEMA_SQL = """

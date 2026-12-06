@@ -44,11 +44,12 @@ Options:
 --election MODE    # all (default), with, or without an election
 --overwrite        # re-query and replace already-labeled employers
 --one-step         # single call with both catalogs (instead of two-step)
+--naics2-only      # classify 2-digit sectors only, skip 3-digit subsectors
 --workers N        # concurrent LLM requests (default 4)
 --model NAME       # model to start with (default gemini-4-argon)
 --fallback-model   # model if the start model is exhausted (default: gpt-6-luna)
 --base-url URL     # default https://opencode.ai/zen/go/v1
---max-tokens N     # default 1024
+--max-tokens N     # override per-model default (gemini 2048, others 8192)
 -v, --verbose
 ```
 
@@ -67,8 +68,11 @@ probability. This is done in **two steps** by default (2-digit first, then only
 the subsectors under the chosen sectors), which cuts token use roughly in half
 versus the `--one-step` single call. The static catalogs come first in each
 prompt so their prefix can be cached (`claude-haiku-5-5` supports prompt caching;
-`gemini-4-argon` does not). Results are written incrementally
-(upserted by `employer_name`), so the run is resumable — by default
+`gemini-4-argon` does not). Pass `--naics2-only` to stop after the 2-digit step.
+If step 1 returns no 2-digit code (e.g. a reasoning model spent its whole output
+budget before the answer), step 2 is skipped and nothing is written, so the table
+never contains 3-digit codes without 2-digit codes. Results are written
+incrementally (upserted by `employer_name`), so the run is resumable — by default
 already-labeled employers are skipped.
 
 If the starting model is exhausted (HTTP 429 / quota errors) the client switches
@@ -166,6 +170,11 @@ Both entry points call OpenCode Go's OpenAI-compatible endpoint
 from `.env` or the environment. The API requires an `x-opencode-session` header
 and a browser-like `User-Agent`, which the client sets. Primary model is
 `gemini-4-argon`; the pipeline falls back to `gpt-6-luna` on exhaustion.
+
+Each model has its own default output-token ceiling: 2048 for `gemini-4-argon`,
+and 8192 for `gpt-6-luna`, `claude-haiku-5-5`, and `muse-spark-1.3-contributor`
+(the reasoning models spend part of that budget on internal chain-of-thought).
+Override it for every model with `--max-tokens`.
 
 ## NAICS data
 

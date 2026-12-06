@@ -17,7 +17,10 @@ Both steps use the employer name, filing year, city, state and bargaining unit
 description.  The static catalogs come first in each prompt and the employer
 details last, so the cacheable prefix is shared across calls (``claude-haiku-5-5``
 supports prompt caching; ``gemini-4-argon`` does not).  Pass ``--one-step`` for
-the original single-call prompt.
+the original single-call prompt, or ``--naics2-only`` to stop after the 2-digit
+step.  If step 1 returns no 2-digit code (for example a reasoning model spent
+its whole output budget before the answer), step 2 is skipped and nothing is
+written, so the table never contains 3-digit codes without 2-digit codes.
 
 Results are written incrementally to ``llm_naics_labels`` (one row per
 employer, upserted).  By default already-labeled employers are skipped, so the
@@ -25,10 +28,13 @@ run is resumable; ``--overwrite`` re-queries and replaces existing rows.  The
 old interactive ``naics_labels`` table is dropped.
 
 The starting model is ``gemini-4-argon`` by default; choose another with
-``--model`` (``gemini``, ``claude``, ``gpt`` and ``muse`` aliases work).  On
-exhaustion the client switches to the fallback model — ``gpt-6-luna`` by
-default — and records the model that produced each row.  Token consumption is
-accumulated from the API responses and printed at the end.
+``--model`` (``gemini``, ``claude``, ``gpt`` and ``muse`` aliases work).  Each
+model has its own default output-token ceiling (2048 for ``gemini-4-argon`` and
+8192 for the lighter models, since reasoning models spend part of the budget on
+internal reasoning); pass ``--max-tokens`` to override it.  On exhaustion the
+client switches to the fallback model — ``gpt-6-luna`` by default — and records
+the model that produced each row.  Token consumption is accumulated from the API
+responses and printed at the end.
 
 Usage
 -----
@@ -36,6 +42,7 @@ Usage
     uv run python labeling/llm_pipeline.py                    # all employers
     uv run python labeling/llm_pipeline.py --overwrite        # replace labels
     uv run python labeling/llm_pipeline.py --one-step         # single-call mode
+    uv run python labeling/llm_pipeline.py --naics2-only      # 2-digit sectors only
     uv run python labeling/llm_pipeline.py --model claude     # start with Haiku
     uv run python labeling/llm_pipeline.py --model gpt        # start with GPT-6 Luna
     uv run python labeling/llm_pipeline.py --election without # only no-election cases
@@ -68,7 +75,11 @@ from llm import (
 
 LOG = logging.getLogger("naics-pipeline")
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = next(
+    (parent for parent in Path(__file__).resolve().parents
+     if (parent / "pyproject.toml").is_file()),
+    Path(__file__).resolve().parents[2],
+)
 DEFAULT_DB = PROJECT_ROOT / "data" / "union_elections.duckdb"
 SECTORS_FILE = Path(__file__).resolve().parent / "static" / "naics_sectors.json"
 SUBSECTORS_FILE = Path(__file__).resolve().parent / "naics_subsectors.json"
@@ -479,14 +490,38 @@ def process_one(
     writer: LabelWriter,
     employer: dict[str, Any],
     catalogs: dict[str, Any],
-    max_tokens: int,
+    max_tokens: int | None,
     stop_event: threading.Event,
     one_step: bool,
+    naics2_only: bool = False,
 ) -> dict[str, Any] | None:
     if stop_event.is_set():
         return None
+    parsed = False
     try:
-        if one_step:
+        if naics2_only:
+            prompt = build_step1_prompt(employer, catalogs)
+            result = client.chat(
+                [{"role": "user", "content": prompt}], max_tokens=max_tokens
+            )
+            naics_2, _, rationale = parse_response(result.content, catalogs)
+            if not naics_2:
+                # Step 1 returned no 2-digit code: leave the employer unlabeled.
+                return {
+                    "employer": employer["employer_name"],
+                    "model": result.model,
+                    "usage": result.usage,
+                    "parsed": False,
+                    "blank_step1": True,
+                }
+            _record(
+                writer, employer, naics_2, [], rationale, prompt,
+                result.content, result.model, result.usage,
+            )
+            model = result.model
+            usage = result.usage
+            parsed = True
+        elif one_step:
             prompt = build_one_step_prompt(employer, catalogs)
             result = client.chat(
                 [{"role": "user", "content": prompt}], max_tokens=max_tokens
@@ -498,6 +533,7 @@ def process_one(
             )
             model = result.model
             usage = result.usage
+            parsed = bool(naics_2 and naics_3)
         else:
             step1_prompt = build_step1_prompt(employer, catalogs)
             step1 = client.chat(
@@ -505,9 +541,18 @@ def process_one(
                 max_tokens=max_tokens,
             )
             naics_2, _, rationale_1 = parse_response(step1.content, catalogs)
-            sector_codes = [c["code"] for c in naics_2][:2] or sorted(
-                catalogs["sector_titles"]
-            )
+            if not naics_2:
+                # Step 1 returned no 2-digit code: don't run step 2 and don't
+                # write a half-label (3-digit codes without 2-digit codes).
+                # Leaving the employer unlabeled lets a later run retry it.
+                return {
+                    "employer": employer["employer_name"],
+                    "model": step1.model,
+                    "usage": step1.usage,
+                    "parsed": False,
+                    "blank_step1": True,
+                }
+            sector_codes = [c["code"] for c in naics_2][:2]
             step2_prompt = build_step2_prompt(employer, sector_codes, catalogs)
             step2 = client.chat(
                 [{"role": "user", "content": step2_prompt}],
@@ -529,6 +574,7 @@ def process_one(
                 writer, employer, naics_2, naics_3, rationale, query_text,
                 raw_response, model, usage,
             )
+            parsed = bool(naics_2 and naics_3)
     except Exception as exc:  # noqa: BLE001 - logged and counted
         LOG.error("failed for %s: %s", employer["employer_name"], exc)
         if client.fallback_active and _is_fatal(exc):
@@ -539,7 +585,7 @@ def process_one(
         "employer": employer["employer_name"],
         "model": model,
         "usage": usage,
-        "parsed": bool(naics_2 and naics_3),
+        "parsed": parsed,
     }
 
 
@@ -582,6 +628,11 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         action="store_true",
         help="use a single call with both catalogs instead of two steps",
     )
+    parser.add_argument(
+        "--naics2-only",
+        action="store_true",
+        help="classify 2-digit sectors only, skip 3-digit subsectors",
+    )
     parser.add_argument("--workers", type=int, default=4, help="concurrent LLM requests")
     parser.add_argument(
         "--model",
@@ -606,11 +657,19 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         ),
     )
     parser.add_argument("--base-url", default=DEFAULT_BASE_URL)
-    parser.add_argument("--max-tokens", type=int, default=1024)
+    parser.add_argument(
+        "--max-tokens",
+        type=int,
+        default=None,
+        help="override the per-model default max output tokens",
+    )
     parser.add_argument(
         "-v", "--verbose", action="store_true", help="enable debug logging"
     )
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.one_step and args.naics2_only:
+        parser.error("--one-step and --naics2-only cannot be used together")
+    return args
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -627,7 +686,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not employers:
         LOG.info("No employers to label (use --overwrite to re-query).")
         return 0
-    mode = "one-step" if args.one_step else "two-step"
+    if args.naics2_only:
+        mode = "naics2-only"
+    elif args.one_step:
+        mode = "one-step"
+    else:
+        mode = "two-step"
     fallback_model = getattr(args, "fallback_model", None) or (
         DEFAULT_FALLBACK_MODEL if args.model != DEFAULT_FALLBACK_MODEL else DEFAULT_MODEL
     )
@@ -651,18 +715,20 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     writer = LabelWriter(args.db)
     stop_event = threading.Event()
-    counter = {"done": 0, "parsed": 0, "failed": 0}
+    counter = {"done": 0, "parsed": 0, "failed": 0, "blank_step1": 0}
     counter_lock = threading.Lock()
 
     def work(employer: dict[str, Any]) -> None:
         outcome = process_one(
             client, writer, employer, catalogs, args.max_tokens, stop_event,
-            args.one_step,
+            args.one_step, args.naics2_only,
         )
         with counter_lock:
             counter["done"] += 1
             if outcome is None:
                 counter["failed"] += 1
+            elif outcome.get("blank_step1"):
+                counter["blank_step1"] += 1
             elif outcome["parsed"]:
                 counter["parsed"] += 1
             done = counter["done"]
@@ -683,6 +749,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(f"Employers processed: {counter['done']}")
     print(f"  parsed successfully: {counter['parsed']}")
     print(f"  failed: {counter['failed']}")
+    print(f"  skipped (blank 2-digit step): {counter['blank_step1']}")
     print(f"API calls: {client.calls}")
     print(
         f"Token consumption: prompt={totals['prompt_tokens']:,} "
