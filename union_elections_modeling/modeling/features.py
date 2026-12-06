@@ -8,22 +8,26 @@ import pandas as pd
 import numpy as np
 import datetime
 
-from sklearn.preprocessing import StandardScaler, OneHotEncoder, FunctionTransformer
+from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
 
-FEATURES = [
+RAW_INPUTS = [
     # filing / election
     "case_type",
+    "case_number",
+    "date_filed",
+    "election_date",
     "election_year",
     "state",
     "unit_size",
-    "turnout",
-    "days_to_election",
+    "filing_number_of_eligible_voters",
+    "total_votes",
     # union finance
-    "log_members",
-    "log_rep_per_mem",
-    "log_admin_per_mem",
+    "members",
+    "ttl_disbursements",
+    "representational",
+    "union_administration",
     "finance_aff_abbr",
     "naics_2_code"
 ]
@@ -44,6 +48,10 @@ NUMERICAL_FEATURES = [
     "log_rep_per_mem",
     "log_admin_per_mem"
 ]
+
+# Columns the models actually consume. These are the raw inputs plus the
+# derived columns calculated by ``derive_features``.
+FEATURES = CATEGORICAL_FEATURES + NUMERICAL_FEATURES
 
 
 def finance_calc_cols(df: pd.DataFrame) -> pd.DataFrame:
@@ -108,8 +116,6 @@ def election_calc_cols(df: pd.DataFrame) -> pd.DataFrame:
     df.loc[invalid, 'days_to_election'] = None
     df.loc[~invalid, 'log_days_to_election'] = np.log(df.loc[~invalid, 'days_to_election'] + 0.1)  # 0.1 day as buffer for 0s
 
-    df['election_year'] = df['election_date'].dt.year.astype('str')
-
     # Turnout
     # Drop rows where eligible != unit size then otherwise use unit size for divisor.
     mismatch = df[['unit_size', 'filing_number_of_eligible_voters']].apply(
@@ -126,15 +132,27 @@ def election_calc_cols(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def derive_features(df: pd.DataFrame) -> pd.DataFrame:
+    """Calculate the derived feature columns on the full dataset.
+
+    These functions filter rows, so they must run on the whole DataFrame
+    before the train/test split.
+    """
+    df = finance_calc_cols(df)
+    df = election_calc_cols(df)
+    return df
+
+
 def preprocessor_pipeline(df: pd.DataFrame, drop_ref_level=True) -> Pipeline:
-    """Feature calcs and preprocessing
-    
+    """Encode already-derived features for modeling.
+
+    Expects ``df`` to contain the columns in ``FEATURES`` (i.e. the output of
+    ``derive_features``). Only scaling and one-hot encoding happen here, so the
+    number of rows is preserved.
+
     Option for dropping a reference level to prevent issue with collinearity.
     df input to find most common category to drop as reference level
     """
-
-    derive_election = FunctionTransformer(election_calc_cols)
-    derive_finance = FunctionTransformer(finance_calc_cols)
 
     if drop_ref_level:
         ref_levels = [df[c].value_counts().idxmax() for c in CATEGORICAL_FEATURES]
@@ -143,7 +161,7 @@ def preprocessor_pipeline(df: pd.DataFrame, drop_ref_level=True) -> Pipeline:
 
     ohe = OneHotEncoder(
         drop=ref_levels,
-        min_frequency=10,  # levels with <20 rows -> "infrequent" bucket
+        min_frequency=20,  # levels with <20 rows -> "infrequent" bucket
         handle_unknown="infrequent_if_exist",
         sparse_output=False,
     )
@@ -153,12 +171,10 @@ def preprocessor_pipeline(df: pd.DataFrame, drop_ref_level=True) -> Pipeline:
             ("num", StandardScaler(), NUMERICAL_FEATURES),
             ("cat", ohe, CATEGORICAL_FEATURES),
         ],
-        remainder="passthrough",
+        remainder="drop",
         verbose_feature_names_out=False,
     )
 
     return Pipeline([
-        ("derive_election", derive_election),
-        ("derive_finance", derive_finance),
-        ("encode", column_transformer),   # log, scale, one-hot as before
+        ("encode", column_transformer),   # scale numeric + one-hot categorical
     ])

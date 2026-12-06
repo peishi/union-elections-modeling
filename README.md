@@ -32,31 +32,35 @@ The project proceeds in 3 steps
 Folder structure
 ```
 union-elections-modeling/
-├── ingestion/
-|    ├── common.py
-|    ├── ingest_nlrb_elections.py
-|    ├── ingest_union_crosswalk.py
-|    └── ingest_union_finances.py
-├── transformations/
-|    └── build_analytical_view.py
-├── labeling/
-|    ├── app.py
-|    ├── llm.py
-|    ├── llm_pipeline.py
-|    ├── sampler.py
-|    ├── store.py
-|    ├── naics_subsectors.json
-|    └── static/
-|         ├── index.html
-|         └── naics_sectors.json
-└── modeling/
-     ├── __init__.py
+├── union_elections_modeling/
+│    ├── ingestion/
+│    │    ├── common.py
+│    │    ├── ingest_nlrb_elections.py
+│    │    ├── ingest_union_crosswalk.py
+│    │    └── ingest_union_finances.py
+│    ├── transformations/
+│    │    └── build_analytical_view.py
+│    ├── labeling/
+│    │    ├── app.py
+│    │    ├── llm.py
+│    │    ├── llm_pipeline.py
+│    │    ├── sampler.py
+│    │    ├── store.py
+│    │    ├── naics_subsectors.json
+│    │    └── static/
+│    │         ├── index.html
+│    │         └── naics_sectors.json
+│    └── modeling/
+│         ├── __init__.py
+│         ├── data.py
+│         ├── features.py
+│         ├── train.py
+│         └── predict.py
+└── notebooks/
+     ├── analysis.ipynb
      ├── eda.ipynb
-     ├── training.py
-     └── training.ipynb
+     └── train_experiment.ipynb
 ```
-
-The `training.py` file contains the feature engineering pipelines as well as the model training.
 
 ## Requirements
 
@@ -71,7 +75,7 @@ uv sync
 
 ## Running just the final random forest model as a Docker container
 
-The model pipeline (DictVectorizer -> RandomForestClassifier) is pickled after `modeling/training.py` and loaded by `modeling/predict.py`
+The model pipeline (ColumnTransformer -> RandomForestClassifier) is pickled after `union_elections_modeling/modeling/train.py` and loaded by `union_elections_modeling/modeling/predict.py`
 to run "predictions" on any new data. NOTE: since the model is intended to be an explanatory model and not a predictive one,
 it includes "turnout" as a feature variable even though turnout would be known only after election. 
 
@@ -80,15 +84,15 @@ each of those steps. In commands below, just listing what you should run to get 
 
 ```bash
 # Ingest all the data
-uv run python ingestion/ingest_nlrb_elections.py
-uv run python ingestion/ingest_union_crosswalk.py
-uv run python ingestion/ingest_union_crosswalk.py
+uv run python union_elections_modeling/ingestion/ingest_nlrb_elections.py
+uv run python union_elections_modeling/ingestion/ingest_union_finances.py
+uv run python union_elections_modeling/ingestion/ingest_union_crosswalk.py
 
 # Transform data to a single view
-uv run python transformations/build_analytical_view.py
+uv run python union_elections_modeling/transformations/build_analytical_view.py
 
 # Train the model
-uv run python modeling/training.py
+uv run python union_elections_modeling/modeling/train.py
 
 # Build Docker image and run it
 docker build -t nlrb_elections_model .
@@ -102,16 +106,16 @@ only the tables it owns, so reruns are safe.
 
 ```bash
 # 1. NLRB elections, filings, and participants (2010 onward by default)
-uv run python ingestion/ingest_nlrb_elections.py
+uv run python union_elections_modeling/ingestion/ingest_nlrb_elections.py
 
 # 2. OLMS union finance data (2010 onward by default)
-uv run python ingestion/ingest_union_finances.py
+uv run python union_elections_modeling/ingestion/ingest_union_finances.py
 
 # 3. Union-name crosswalk
-uv run python ingestion/ingest_union_crosswalk.py
+uv run python union_elections_modeling/ingestion/ingest_union_crosswalk.py
 
 # 4. Build the analytical view
-uv run python transformations/build_analytical_view.py
+uv run python union_elections_modeling/transformations/build_analytical_view.py
 ```
 
 All output goes to `data/union_elections.duckdb`.
@@ -170,7 +174,7 @@ Transformation-specific:
 
 ## Industry labeling
 
-The `labeling/` folder assigns 2022 NAICS codes to employers using the
+The `union_elections_modeling/labeling/` folder assigns 2022 NAICS codes to employers using the
 `analytical_filings` view, which includes closed cases that never reached an
 election. That lets the labels be joined back to all closed filings to measure
 a withdrawal rate by industry.
@@ -186,25 +190,25 @@ description of voting unit, and the 20 or 96 NAICS classifications to be classif
 Labels are stored in `llm_naics_labels`, with each employer's top-2 two-digit sectors and top-2
 three-digit subsectors (plus probabilities, the query text, and token usage).
 
-- `labeling/llm_pipeline.py` batch-classifies unique employers that have a
+- `union_elections_modeling/labeling/llm_pipeline.py` batch-classifies unique employers that have a
   `unit_description` (voting unit or petitioned `sought_unit`) and writes
   incrementally (resumable, token totals printed at the end). Each run randomly
   samples employers that are still unlabeled, so `--limit` batches are
   representative rather than always taking the same rows:
 
 ```bash
-uv run python labeling/llm_pipeline.py --limit 20   # random test batch
-uv run python labeling/llm_pipeline.py              # all unlabeled employers
+uv run python union_elections_modeling/labeling/llm_pipeline.py --limit 20   # random test batch
+uv run python union_elections_modeling/labeling/llm_pipeline.py              # all unlabeled employers
 ```
 
-- `labeling/app.py` is a local web UI for reviewing/correcting labels:
+- `union_elections_modeling/labeling/app.py` is a local web UI for reviewing/correcting labels:
 
 ```bash
-uv run python labeling/app.py
+uv run python union_elections_modeling/labeling/app.py
 # open http://127.0.0.1:8000/
 ```
 
-See `labeling/README.md` for details.
+See `union_elections_modeling/labeling/README.md` for details.
 
 ## Analytical view
 
@@ -309,18 +313,21 @@ been built; the build script logs and skips it otherwise.
 
 ## Modeling
 
-The `modeling/` folder contains:
+The `union_elections_modeling/modeling/` package contains:
 
 | File | Purpose |
 |---|---|
-| `modeling/eda.ipynb` | Loads `analytical_elections` and profiles target variable, missingness, union finances, and election features. |
-| `modeling/training.py` | Loads the view, calculates the regression and classification feature/target variables. Eventually will contain finished training pipeline. |
-| `modeling/training.ipynb` | Tests various machine learning models to determine which model is best.  | 
+| `union_elections_modeling/modeling/data.py` | Loads the view, filters it, and adds the regression/classification targets. |
+| `union_elections_modeling/modeling/features.py` | Derives feature columns and builds the preprocessing (scaling/one-hot) pipeline. |
+| `union_elections_modeling/modeling/train.py` | Trains the linear, logistic, and random forest models. |
+| `union_elections_modeling/modeling/predict.py` | FastAPI app that serves the pickled random forest model. |
+| `notebooks/eda.ipynb` | Loads `analytical_elections` and profiles target variable, missingness, union finances, and election features. |
+| `notebooks/train_experiment.ipynb` | Tests various machine learning models to determine which model is best. |
 
-Run the preparation script:
+Train the models:
 
 ```bash
-uv run python modeling/training.py
+uv run python union_elections_modeling/modeling/train.py
 ```
 
 ## Notes and caveats

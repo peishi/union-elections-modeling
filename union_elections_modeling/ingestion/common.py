@@ -23,7 +23,11 @@ from typing import Mapping, Sequence
 
 import duckdb
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = next(
+    (parent for parent in Path(__file__).resolve().parents
+     if (parent / "pyproject.toml").is_file()),
+    Path(__file__).resolve().parents[2],
+)
 DEFAULT_DB = PROJECT_ROOT / "data" / "union_elections.duckdb"
 USER_AGENT = "labor-data-ingest/1.0"
 

@@ -3,13 +3,14 @@
 
 Usage
 -----
-    uv run python modeling/train.py
+    uv run python -m union_elections_modeling.modeling.train
+    uv run python union_elections_modeling/modeling/train.py
 """
+from __future__ import annotations
+
 import numpy as np
 import pandas as pd
 import pickle
-
-from __future__ import annotations
 
 from pathlib import Path
 from sklearn.model_selection import train_test_split
@@ -20,8 +21,13 @@ from sklearn.pipeline import Pipeline
 from pydantic import BaseModel
 from typing import Literal
 
-from data import PROJECT_ROOT, CLF_TARGET, REG_TARGET, build_regression_dataset, build_classification_dataset
-from features import FEATURES, preprocessor_pipeline 
+from union_elections_modeling.modeling.data import (
+    PROJECT_ROOT, CLF_TARGET, REG_TARGET,
+    build_regression_dataset, build_classification_dataset,
+)
+from union_elections_modeling.modeling.features import (
+    FEATURES, derive_features, preprocessor_pipeline,
+)
 
 
 class randomForestModelConfig(BaseModel):
@@ -41,15 +47,15 @@ class logisticRegressionModelConfig(BaseModel):
     drop_ref_level: bool = True
     C: float = 1E-1  # Value from testing in training.ipynb but logisticRegressionCV can just select best value automatically
     solver: Literal['lbfgs', 'liblinear'] = 'liblinear'
-    cv_folds: int = 5,
+    cv_folds: int = 5
     max_iter: int = 10000
 
 
 class linearRegressionModelConfig(BaseModel):
     drop_ref_level: bool = True
-    select_model: Literal['Linear', 'Ridge', 'Lasso', 'ElasticNet']
+    select_model: Literal['Linear', 'Ridge', 'Lasso', 'ElasticNet', None] = None
     solver: Literal['lbfgs', 'liblinear'] = 'liblinear'
-    cv_folds: int = 5,
+    cv_folds: int = 5
     max_iter: int = 10000
 
 
@@ -57,7 +63,7 @@ def train_random_forest(cfg: randomForestModelConfig) -> Pipeline:
     """Random forest: best model for this dataset"""
     print("\nTraining random forest classifier on election outcome...")
 
-    data = build_classification_dataset()
+    data = derive_features(build_classification_dataset())
     df_train, df_test = train_test_split(data, test_size=0.2, random_state=1)
 
     y_train = df_train[CLF_TARGET]
@@ -90,7 +96,7 @@ def train_logistic_regression(cfg: logisticRegressionModelConfig) -> Pipeline:
     """Logistic regression based on parameter tuning from notebook"""
     print("\nTraining logistic classification of election outcome...")
 
-    df = build_classification_dataset()
+    df = derive_features(build_classification_dataset())
     df_train, df_test = train_test_split(df, test_size=0.2, random_state=1)
 
     y_train =  df_train[CLF_TARGET].values
@@ -121,7 +127,7 @@ def train_linear_regression(cfg: linearRegressionModelConfig) -> Pipeline:
     """Linear models with different form of regularization"""
     print("\nTraining linear regression on vote margin...")
 
-    df = build_regression_dataset()
+    df = derive_features(build_regression_dataset())
     df_train, df_test = train_test_split(df, test_size=0.2, random_state=1)
 
     y_train =  df_train[REG_TARGET].values
@@ -185,12 +191,6 @@ def save_model(filename, pipeline: Pipeline) -> None:
 
 
 def main() -> int:
-    pipeline = train_random_forest(
-        randomForestModelConfig()
-    )
-    filename = PROJECT_ROOT / "data" / "random_forest_model.bin"
-    save_model(filename, pipeline)
-
     train_linear_regression(
         linearRegressionModelConfig(drop_ref_level=True)
     )
@@ -198,6 +198,12 @@ def main() -> int:
     train_logistic_regression(
         logisticRegressionModelConfig(drop_ref_level=True)
     )
+
+    pipeline = train_random_forest(
+        randomForestModelConfig()
+    )
+    filename = PROJECT_ROOT / "data" / "random_forest_model.bin"
+    save_model(filename, pipeline)
     
     return 0
 

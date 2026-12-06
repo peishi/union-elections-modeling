@@ -7,7 +7,7 @@ import numpy as np
 
 from pathlib import Path
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 DEFAULT_DB = PROJECT_ROOT / "data" / "union_elections.duckdb"
 VIEW_NAME = "analytical_elections"
 SUCCESS_REASON = "Certific. of Representative"
@@ -39,17 +39,12 @@ def dedupe_elections(df: pd.DataFrame) -> pd.DataFrame:
         .drop_duplicates(subset="election_id", keep="first")
         .reset_index(drop=True)
     )
-    print(f"Dropped duplicates by election id. Have {len(df)} rows")
     return df
 
 
 def parse_filter_view(df: pd.DataFrame) -> pd.DataFrame:
-    """Remove elections that we don't want
-    
-    Should consider only single labor organization elections which is the vast majority.
-    """
+    """Parse raw data cols and remove rows with missing data needed for calculations."""
     single_org = df['ballot_type'].isin(['Single Labor Organization', 'Revised Single Labor Org'])
-    print(f"Dropping {len(df) - sum(single_org)} rows where elections are not for single labor organization.")
     df = df[single_org]
 
     # Process the NAICS classification from LLMs
@@ -70,6 +65,8 @@ def parse_filter_view(df: pd.DataFrame) -> pd.DataFrame:
     print(f"  There are {sum(df['naics_2_conf'] > 0.8)} rows meeting this criteria")
     # Include only those with confidence >0.8
     df = df[ df['naics_2_conf'] > LABEL_CONFIDENCE_THRESHOLD ]
+    
+    df['election_year'] = df['election_date'].dt.year.astype('str')
 
     # NAs in vote cols are actually 0s
     vote_cols = ['votes_for_union', 'votes_against']
@@ -77,14 +74,10 @@ def parse_filter_view(df: pd.DataFrame) -> pd.DataFrame:
 
     # Remove any rows where total votes is 0
     df['total_votes'] = df['votes_for_union'] + df['votes_against']
-    print(f"Dropping {len(df) - sum(df['total_votes'] > 0)} rows where total votes is not >0.")
     df = df[df['total_votes'] > 0]
 
-    print(f"Dropping {sum(df['ttl_disbursements'].isna())} rows where ttl_disbursements is null (no finance info)")
     df = df.dropna(subset=['ttl_disbursements'], axis=0)
-    print(f"Dropping {sum(df['unit_size'].isna())} rows where unit_size is null (cannot calculate turnout)")
     df = df.dropna(subset=['unit_size'], axis=0)
-    print(f"Dropping {sum(df['unit_size'].isna())} rows where members is null (cannot calculate per member spending)")
     df = df.dropna(subset=['members'], axis=0)
 
     return df

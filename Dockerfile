@@ -8,7 +8,7 @@ ENV PATH="/app/.venv/bin:$PATH"
 COPY "pyproject.toml" "uv.lock" ".python-version" ./
 RUN uv sync --locked
 
-COPY "./modeling/predict.py" ./
+COPY "./union_elections_modeling/modeling/predict.py" ./
 COPY "./data/random_forest_model.bin" ./data/
 
 EXPOSE 8080
