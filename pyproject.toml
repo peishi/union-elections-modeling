@@ -7,6 +7,7 @@ dependencies = [
     "fastapi>=0.163.0",
     "pandas>=3.1.1",
     "scikit-learn>=1.9.1",
+    "tabulate>=0.10.0",
     "uvicorn>=0.54.0",
     "xgboost>=3.4.1",
 ]

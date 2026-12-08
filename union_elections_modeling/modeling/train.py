@@ -64,7 +64,7 @@ class linearRegressionModelConfig(BaseModel):
 class xgboostModelConfig(BaseModel):
     drop_ref_level: bool = False
     num_boost_round: int = 130
-    eta: float = 0.45
+    eta: float = 0.045
     max_depth: int = 15
     min_child_weight: int = 1
     objective: str = 'binary:logistic'

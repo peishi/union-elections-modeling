@@ -4,19 +4,36 @@ This project aims to quantify which industries are easiest and hardest to unioni
 
 It uses National Labor Relations Board (NRLB) union election data from 2010 to the present (compiled by [labordata](https://labordata.bunkum.us/nlrb)) and an LLM pipeline which classifies each NLRB filing into an industry based on data from each filing like the employer name, location, year, and description of the employees allowed to vote in the election. Machine learning models are built on the election data to control for factors that might affect elections independent of industry like state (different state laws) and year (time varying trend). The industry difficulty is calculated using G-computation on the resulting models, which gives a comparable metric across models. The industry classification is defined by the North American Industry Classification System (NAICS)
 
-### Some additional background
-
-This began as a machine learning project on union election outcomes to try to learn what factors play the largest role in election success. With available datasets, I was originally interested in the extent to which representational spending by union locals impacts election outcomes using OLMS LM-2 filing data, but the resulting models showed weak relationship between spending and election success, so I focused on determining industry difficulty of unionizing instead.
-
 ## Main Results
 
-The figure below shows the standardized win probability for an election in a given industry, standardized for factors that affect election outcome like the state, year of election, representational spending per member, unit size, etc.
+The table below shows the standardized win probability for industries that appeared in elections sufficient number of times to be included. The probability is standardized for observed characteristics that affect election outcome like the state, year of election, representational spending per member, unit size, etc.
 
-The standardized win probability is given as a bootstrapped distribution, and shown as a box plot. The median and interquartile range of the boxplot can be taken to be the win probability and the confidence interval for that win probability, respectively.
+| Industry                                                                 | NAICS 2 digit   |   Percent of elections in industry (%) |   Observed industry win rate (%) |   Standardized win probability (%) |   Increase/decrease in win probability versus mean (%) |
+|:-------------------------------------------------------------------------|:----------------|---------------------------------------:|---------------------------------:|-----------------------------------:|-------------------------------------------------------:|
+| Educational Services                                                     | 61              |                                    3.0 |                             85.8 |                               83.5 |                                                   14.5 |
+| Arts, Entertainment, and Recreation                                      | 71              |                                    2.5 |                             78.7 |                               73.7 |                                                    4.7 |
+| Transportation and Warehousing                                           | 48-49           |                                   12.0 |                             73.7 |                               73.1 |                                                    4.1 |
+| Accommodation and Food Services                                          | 72              |                                   12.3 |                             78.8 |                               72.1 |                                                    3.1 |
+| Utilities                                                                | 22              |                                    4.6 |                             66.2 |                               71.2 |                                                    2.2 |
+| Professional, Scientific, and Technical Services                         | 54              |                                    0.7 |                             73.0 |                               71.1 |                                                    2.1 |
+| Information                                                              | 51              |                                    2.5 |                             71.4 |                               71.0 |                                                    2.0 |
+| Administrative and Support and Waste Management and Remediation Services | 56              |                                    9.6 |                             72.5 |                               70.9 |                                                    1.9 |
+| Health Care and Social Assistance                                        | 62              |                                   23.5 |                             71.2 |                               70.5 |                                                    1.5 |
+| Real Estate and Rental and Leasing                                       | 53              |                                    1.6 |                             67.5 |                               69.9 |                                                    0.9 |
+| Other Services (except Public Administration)                            | 81              |                                    2.0 |                             66.2 |                               69.4 |                                                    0.4 |
+| Retail Trade                                                             | 44-45           |                                    5.8 |                             61.8 |                               64.9 |                                                   -4.0 |
+| Wholesale Trade                                                          | 42              |                                    3.4 |                             55.9 |                               64.8 |                                                   -4.1 |
+| Construction                                                             | 23              |                                    4.8 |                             60.0 |                               64.6 |                                                   -4.4 |
+| Manufacturing                                                            | 31-33           |                                   11.2 |                             44.7 |                               58.6 |                                                  -10.4 |
 
-The carets indicate the percentage of elections that won in the given industry in the election dataset (the industry win probability) so a standarized win probability higher than the caret indicates that, when controlling for other factors that influence election outcome, the industry is easier to win than would be suggested by looking at just the industry success rate. Examples of such industries are Manufacturing (>10% higher standardized win probability than industry win rate), and Wholesale Trade (~7% higher).
 
-Conversely, if the standardized probability is lower than then industry win rate, this suggests that the industry has a higher "inherent" difficulty than would be thought when looking at just the industry win rate. Examples of such sectors are Educational Services (>10% lower standardized win probability than industry win rate).
+### Figure
+
+The figure below shows the distribution of win probabilities from bootstrapping, shown as a box plot. The median of the boxplot is the given win probability in the table above, and the confidence interval is given by the boxplot whiskers which give the 95% confidence interval.
+
+The carets indicate the percentage of elections that won in the given industry in the election dataset (the observed industry win rate) so a standarized win probability higher than the caret indicates that, when controlling for other factors that influence election outcome, the industry is easier to win than would be suggested by looking at just the industry success rate. Examples of such industries are Manufacturing (~14% higher standardized win probability than industry win rate), and Wholesale Trade (~10% higher).
+
+Conversely, if the standardized probability is lower than then industry win rate, this suggests that the industry has a higher "inherent" difficulty than would be thought when looking at just the industry win rate. Examples of such sectors are Accommodation and Food Services (~8% lower standardized win probability than industry win rate).
 
 ![Industry differences](docs/gcomp_winprob_XGBoost.png)
 
@@ -25,6 +42,13 @@ The dotted line gives the win probability across all industries given as a weigh
 In general, it seems that the industries with the lowest observed win rates may have a lower inherent difficulty when controlling for other factors that influence election outcomes, and vice versa, industries with the highest observed winrates may be inherently harder when controlling for those same factors. The only industries where the observed winrate is lower than the overall win probability but the standardized win rate is higher than the observed winrate are Utilities and Other Services.
 
 See additional analysis and critiques of the approach in this [Google Doc](https://docs.google.com/document/d/1Lqqyjd6rrg9wdLglbIX5ORfRwJgbsmGgaqrzT2W90w8/edit?usp=sharing)
+
+
+### Some additional background
+
+This began as a machine learning project on union election outcomes to try to learn what factors play the largest role in election success. With available datasets, I was originally interested in the extent to which representational spending by union locals impacts election outcomes using OLMS LM-2 filing data, but the resulting models showed weak relationship between spending and election success, so I focused on determining industry difficulty of unionizing instead.
+
+
 
 ## Project Design
 The project proceeds in 3 steps

@@ -36,7 +36,7 @@ CATEGORICAL_FEATURES = [
     "case_type",
     "election_year",
     "state",
-    # "finance_aff_abbr",
+    "finance_aff_abbr",
     "naics_2_code"
 ]
 
