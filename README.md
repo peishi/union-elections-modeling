@@ -8,24 +8,23 @@ It uses National Labor Relations Board (NRLB) union election data from 2010 to t
 
 The table below shows the standardized win probability for industries that appeared in elections sufficient number of times to be included. The probability is standardized for observed characteristics that affect election outcome like the state, year of election, representational spending per member, unit size, etc.
 
-| Industry                                                                 | NAICS 2 digit   |   Percent of elections in industry (%) |   Observed industry win rate (%) |   Standardized win probability (%) |   Increase/decrease in win probability versus mean (%) |
-|:-------------------------------------------------------------------------|:----------------|---------------------------------------:|---------------------------------:|-----------------------------------:|-------------------------------------------------------:|
-| Educational Services                                                     | 61              |                                    3.0 |                             85.8 |                               83.5 |                                                   14.5 |
-| Arts, Entertainment, and Recreation                                      | 71              |                                    2.5 |                             78.7 |                               73.7 |                                                    4.7 |
-| Transportation and Warehousing                                           | 48-49           |                                   12.0 |                             73.7 |                               73.1 |                                                    4.1 |
-| Accommodation and Food Services                                          | 72              |                                   12.3 |                             78.8 |                               72.1 |                                                    3.1 |
-| Utilities                                                                | 22              |                                    4.6 |                             66.2 |                               71.2 |                                                    2.2 |
-| Professional, Scientific, and Technical Services                         | 54              |                                    0.7 |                             73.0 |                               71.1 |                                                    2.1 |
-| Information                                                              | 51              |                                    2.5 |                             71.4 |                               71.0 |                                                    2.0 |
-| Administrative and Support and Waste Management and Remediation Services | 56              |                                    9.6 |                             72.5 |                               70.9 |                                                    1.9 |
-| Health Care and Social Assistance                                        | 62              |                                   23.5 |                             71.2 |                               70.5 |                                                    1.5 |
-| Real Estate and Rental and Leasing                                       | 53              |                                    1.6 |                             67.5 |                               69.9 |                                                    0.9 |
-| Other Services (except Public Administration)                            | 81              |                                    2.0 |                             66.2 |                               69.4 |                                                    0.4 |
-| Retail Trade                                                             | 44-45           |                                    5.8 |                             61.8 |                               64.9 |                                                   -4.0 |
-| Wholesale Trade                                                          | 42              |                                    3.4 |                             55.9 |                               64.8 |                                                   -4.1 |
-| Construction                                                             | 23              |                                    4.8 |                             60.0 |                               64.6 |                                                   -4.4 |
-| Manufacturing                                                            | 31-33           |                                   11.2 |                             44.7 |                               58.6 |                                                  -10.4 |
-
+| <small>Industry</small> | <small>NAICS 2 digit</small> | <small>% of elections</small> | <small>Observed industry win rate (%)</small> | <small>Standardized win probability (%)</small> | <small>Increase/decrease in win probability v. mean (%)</small> |
+|:--|:--|--:|--:|--:|--:|
+| <small>Educational Services</small> | <small>61</small> | <small>3.0</small> | <small>85.8</small> | <small>83.5</small> | <small>14.5</small> |
+| <small>Arts, Entertainment, and Recreation</small> | <small>71</small> | <small>2.5</small> | <small>78.7</small> | <small>73.7</small> | <small>4.7</small> |
+| <small>Transportation and Warehousing</small> | <small>48-49</small> | <small>12.0</small> | <small>73.7</small> | <small>73.1</small> | <small>4.1</small> |
+| <small>Accommodation and Food Services</small> | <small>72</small> | <small>12.3</small> | <small>78.8</small> | <small>72.1</small> | <small>3.1</small> |
+| <small>Utilities</small> | <small>22</small> | <small>4.6</small> | <small>66.2</small> | <small>71.2</small> | <small>2.2</small> |
+| <small>Professional, Scientific, and Technical Services</small> | <small>54</small> | <small>0.7</small> | <small>73.0</small> | <small>71.1</small> | <small>2.1</small> |
+| <small>Information</small> | <small>51</small> | <small>2.5</small> | <small>71.4</small> | <small>71.0</small> | <small>2.0</small> |
+| <small>Admin, Support & Waste Mgmt</small> | <small>56</small> | <small>9.6</small> | <small>72.5</small> | <small>70.9</small> | <small>1.9</small> |
+| <small>Health Care and Social Assistance</small> | <small>62</small> | <small>23.5</small> | <small>71.2</small> | <small>70.5</small> | <small>1.5</small> |
+| <small>Real Estate and Rental and Leasing</small> | <small>53</small> | <small>1.6</small> | <small>67.5</small> | <small>69.9</small> | <small>0.9</small> |
+| <small>Other Services (except Public Administration)</small> | <small>81</small> | <small>2.0</small> | <small>66.2</small> | <small>69.4</small> | <small>0.4</small> |
+| <small>Retail Trade</small> | <small>44-45</small> | <small>5.8</small> | <small>61.8</small> | <small>64.9</small> | <small>-4.0</small> |
+| <small>Wholesale Trade</small> | <small>42</small> | <small>3.4</small> | <small>55.9</small> | <small>64.8</small> | <small>-4.1</small> |
+| <small>Construction</small> | <small>23</small> | <small>4.8</small> | <small>60.0</small> | <small>64.6</small> | <small>-4.4</small> |
+| <small>Manufacturing</small> | <small>31-33</small> | <small>11.2</small> | <small>44.7</small> | <small>58.6</small> | <small>-10.4</small> |
 
 ### Figure
 
