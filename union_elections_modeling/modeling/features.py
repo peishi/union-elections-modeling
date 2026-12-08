@@ -36,7 +36,7 @@ CATEGORICAL_FEATURES = [
     "case_type",
     "election_year",
     "state",
-    "finance_aff_abbr",
+    # "finance_aff_abbr",
     "naics_2_code"
 ]
 
@@ -143,7 +143,7 @@ def derive_features(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def preprocessor_pipeline(df: pd.DataFrame, drop_ref_level=True) -> Pipeline:
+def preprocessor_pipeline(df: pd.DataFrame, drop_ref_level=None) -> Pipeline:
     """Encode already-derived features for modeling.
 
     Expects ``df`` to contain the columns in ``FEATURES`` (i.e. the output of

@@ -2,25 +2,29 @@
 
 This project aims to quantify which industries are easiest and hardest to unionize. 
 
-It uses National Labor Relations Board (NRLB) union election data from 2010 to the present and an LLM pipeline which classifies each NLRB filing into an industry based on data from each filing like the employer name, location, year, and description of the employees allowed to vote in the election. Machine learning models are built on the election data to control for factors that might affect elections independent of industry like state (different state laws) and year (time varying trend). The industry difficulty is calculated using G-computation on the resulting models, which gives a comparable metric across models. The industry classification is defined by the North American Industry Classification System (NAICS)
+It uses National Labor Relations Board (NRLB) union election data from 2010 to the present (compiled by [labordata](https://labordata.bunkum.us/nlrb)) and an LLM pipeline which classifies each NLRB filing into an industry based on data from each filing like the employer name, location, year, and description of the employees allowed to vote in the election. Machine learning models are built on the election data to control for factors that might affect elections independent of industry like state (different state laws) and year (time varying trend). The industry difficulty is calculated using G-computation on the resulting models, which gives a comparable metric across models. The industry classification is defined by the North American Industry Classification System (NAICS)
 
 ### Some additional background
 
-This project began as a machine learning project on union election outcomes to try to learn what factors play the largest role in election success. With available datasets, I was originally interested in the extent to which representational spending by union locals impacts election outcomes using OLMS LM-2 filing data, but the resulting models showed weak relationship between spending and election success, so I focused on determining industry difficulty of unionizing instead.
-
-See additional background in this [Google Doc](https://docs.google.com/document/d/1Lqqyjd6rrg9wdLglbIX5ORfRwJgbsmGgaqrzT2W90w8/edit?usp=sharing)
+This began as a machine learning project on union election outcomes to try to learn what factors play the largest role in election success. With available datasets, I was originally interested in the extent to which representational spending by union locals impacts election outcomes using OLMS LM-2 filing data, but the resulting models showed weak relationship between spending and election success, so I focused on determining industry difficulty of unionizing instead.
 
 ## Main Results
 
-The figure below shows the standardized win probability for an election in a given industry, controlling for factors that affect election outcome like the state, year of election, representational spending per member, unit size, etc.
+The figure below shows the standardized win probability for an election in a given industry, standardized for factors that affect election outcome like the state, year of election, representational spending per member, unit size, etc.
 
 The standardized win probability is given as a bootstrapped distribution, and shown as a box plot. The median and interquartile range of the boxplot can be taken to be the win probability and the confidence interval for that win probability, respectively.
 
-The carets indicate the percentage of elections that won in the given industry in the election dataset, so standarized win probability higher than the caret indicates that the industry is easier to win, when controlling for other factors that influence election outcome.
+The carets indicate the percentage of elections that won in the given industry in the election dataset (the industry win probability) so a standarized win probability higher than the caret indicates that, when controlling for other factors that influence election outcome, the industry is easier to win than would be suggested by looking at just the industry success rate. Examples of such industries are Manufacturing (>10% higher standardized win probability than industry win rate), and Wholesale Trade (~7% higher).
 
-![Industry differences](docs/gcomp_winprob_randomforest.png)
+Conversely, if the standardized probability is lower than then industry win rate, this suggests that the industry has a higher "inherent" difficulty than would be thought when looking at just the industry win rate. Examples of such sectors are Educational Services (>10% lower standardized win probability than industry win rate).
 
-One can see that in general
+![Industry differences](docs/gcomp_winprob_XGBoost.png)
+
+The dotted line gives the win probability across all industries given as a weighted sum of the median win probabilities for each industry, weighted by the industry proportion in all elections. 
+
+In general, it seems that the industries with the lowest observed win rates may have a lower inherent difficulty when controlling for other factors that influence election outcomes, and vice versa, industries with the highest observed winrates may be inherently harder when controlling for those same factors. The only industries where the observed winrate is lower than the overall win probability but the standardized win rate is higher than the observed winrate are Utilities and Other Services.
+
+See additional analysis and critiques of the approach in this [Google Doc](https://docs.google.com/document/d/1Lqqyjd6rrg9wdLglbIX5ORfRwJgbsmGgaqrzT2W90w8/edit?usp=sharing)
 
 ## Project Design
 The project proceeds in 3 steps

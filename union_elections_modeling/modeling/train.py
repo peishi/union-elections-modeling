@@ -11,6 +11,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 import pickle
+import xgboost as xgb
 
 from pathlib import Path
 from sklearn.model_selection import train_test_split
@@ -20,6 +21,7 @@ from sklearn.metrics import roc_auc_score, mean_squared_error, r2_score
 from sklearn.pipeline import Pipeline
 from pydantic import BaseModel
 from typing import Literal
+from xgboost import Booster
 
 from union_elections_modeling.modeling.data import (
     PROJECT_ROOT, CLF_TARGET, REG_TARGET,
@@ -59,6 +61,16 @@ class linearRegressionModelConfig(BaseModel):
     max_iter: int = 10000
 
 
+class xgboostModelConfig(BaseModel):
+    drop_ref_level: bool = False
+    num_boost_round: int = 130
+    eta: float = 0.45
+    max_depth: int = 15
+    min_child_weight: int = 1
+    objective: str = 'binary:logistic'
+    eval_metric: str = 'auc'
+
+
 def train_random_forest(cfg: randomForestModelConfig) -> Pipeline:
     """Random forest: best model for this dataset"""
     print("\nTraining random forest classifier on election outcome...")
@@ -87,7 +99,7 @@ def train_random_forest(cfg: randomForestModelConfig) -> Pipeline:
     auc = roc_auc_score(y_test, y_pred)
 
     print(f"With max_depth: {cfg.max_depth}, min_samples_leaf: {cfg.min_samples_leaf}, and n_estimators: {cfg.n_estimators}")
-    print(f"ROC AUC with full training data on test dataset is {auc:.6f}")
+    print(f"ROC AUC with full training data on test dataset is {auc:.4f}")
 
     return pipeline
 
@@ -118,7 +130,7 @@ def train_logistic_regression(cfg: logisticRegressionModelConfig) -> Pipeline:
 
     y_pred = pipeline.predict_proba(X_test)[:, 1]
     auc = roc_auc_score(y_test, y_pred)
-    print(f"ROC AUC with full training data on test data: {auc:.2f}")
+    print(f"ROC AUC with full training data on test data: {auc:.4f}")
 
     return pipeline
 
@@ -182,6 +194,47 @@ def train_linear_regression(cfg: linearRegressionModelConfig) -> Pipeline:
     return model_choice["pipeline"]
 
 
+def train_xgboost(cfg: xgboostModelConfig) -> tuple[Pipeline, Booster]:
+    """"""
+    print("\nTraining XGBoost classifier on election outcome...")
+    df = derive_features(build_classification_dataset())
+    df_train, df_test = train_test_split(df, test_size=0.2, random_state=1)
+
+    pre_pipe = preprocessor_pipeline(df_train, drop_ref_level=cfg.drop_ref_level)
+    X_train = pre_pipe.fit_transform(df_train[FEATURES])
+    X_test = pre_pipe.transform(df_test[FEATURES])
+    y_train, y_test = df_train[CLF_TARGET], df_test[CLF_TARGET]
+
+    f_list = list(pre_pipe.get_feature_names_out())
+    dtrain = xgb.DMatrix(X_train, label=y_train, feature_names=f_list)
+    dtest = xgb.DMatrix(X_test, label=y_test, feature_names=f_list)
+    watchlist = [(dtrain, 'train')]
+
+    xgb_params = {
+        'eta': cfg.eta, 
+        'max_depth': cfg.max_depth,
+        'min_child_weight': cfg.min_child_weight,
+
+        'objective': cfg.objective,
+        'eval_metric': cfg.eval_metric,
+
+        'nthread': 8, 'seed': 1, 'verbosity': 0,
+    }
+    # evals_result = {}
+    model = xgb.train(
+        xgb_params, dtrain, 
+        num_boost_round=cfg.num_boost_round,
+        evals=watchlist,
+        # evals_result=evals_result
+    )
+    
+    y_pred = model.predict(dtest)
+    auc = roc_auc_score(y_test, y_pred)
+    print(f"ROC AUC with full training data on test data: {auc:.4f}")
+
+    return pre_pipe, model
+
+
 def save_model(filename, pipeline: Pipeline) -> None:
     """"""
     with open(filename, 'wb') as f_out:
@@ -191,19 +244,21 @@ def save_model(filename, pipeline: Pipeline) -> None:
 
 
 def main() -> int:
-    train_linear_regression(
-        linearRegressionModelConfig(drop_ref_level=True)
-    )
+    train_xgboost(xgboostModelConfig())
 
-    train_logistic_regression(
-        logisticRegressionModelConfig(drop_ref_level=True)
-    )
+    # train_linear_regression(
+    #     linearRegressionModelConfig(drop_ref_level=True)
+    # )
 
-    pipeline = train_random_forest(
-        randomForestModelConfig()
-    )
-    filename = PROJECT_ROOT / "data" / "random_forest_model.bin"
-    save_model(filename, pipeline)
+    # train_logistic_regression(
+    #     logisticRegressionModelConfig(drop_ref_level=True)
+    # )
+
+    # pipeline = train_random_forest(
+    #     randomForestModelConfig()
+    # )
+    # filename = PROJECT_ROOT / "data" / "random_forest_model.bin"
+    # save_model(filename, pipeline)
     
     return 0
 
