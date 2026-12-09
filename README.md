@@ -2,46 +2,33 @@
 
 This project aims to quantify which industries are easiest and hardest to unionize. 
 
-It uses National Labor Relations Board (NRLB) union election data from 2010 to the present (compiled by [labordata](https://labordata.bunkum.us/nlrb)) and an LLM pipeline which classifies each NLRB filing into an industry based on data from each filing like the employer name, location, year, and description of the employees allowed to vote in the election. Machine learning models are built on the election data to control for factors that might affect elections independent of industry like state (different state laws) and year (time varying trend). The industry difficulty is calculated using G-computation on the resulting models, which gives a comparable metric across models. The industry classification is defined by the North American Industry Classification System (NAICS)
+It uses National Labor Relations Board (NRLB) union election data from 2010 to the present (compiled by [labordata](https://labordata.bunkum.us/nlrb)) and an LLM pipeline which classifies each NLRB filing into an industry. Machine learning models are built on the election data to control for factors that might affect elections independent of industry like state (different state laws) and year (time varying trend). The industry difficulty is calculated using G-computation on the resulting models, which gives a comparable metric across models. 
 
 ## Main Results
 
-The table below shows the standardized win probability for industries that appeared in elections sufficient number of times to be included. The probability is standardized for observed characteristics that affect election outcome like the state, year of election, representational spending per member, unit size, etc.
+The table below shows the standardized win probability for industries that appeared in elections sufficient number of times to be included. Standardization allows comparison of industries with different observed election characteristics that affect outcome like the state, year of election, representational spending by the union local, size of proposed unit, etc.
 
-| <small>Industry</small> | <small>NAICS 2 digit</small> | <small>% of elections</small> | <small>Observed industry win rate (%)</small> | <small>Standardized win probability (%)</small> | <small>Increase/decrease in win probability v. mean (%)</small> |
-|:--|:--|--:|--:|--:|--:|
-| <small>Educational Services</small> | <small>61</small> | <small>3.0</small> | <small>85.8</small> | <small>83.5</small> | <small>14.5</small> |
-| <small>Arts, Entertainment, and Recreation</small> | <small>71</small> | <small>2.5</small> | <small>78.7</small> | <small>73.7</small> | <small>4.7</small> |
-| <small>Transportation and Warehousing</small> | <small>48-49</small> | <small>12.0</small> | <small>73.7</small> | <small>73.1</small> | <small>4.1</small> |
-| <small>Accommodation and Food Services</small> | <small>72</small> | <small>12.3</small> | <small>78.8</small> | <small>72.1</small> | <small>3.1</small> |
-| <small>Utilities</small> | <small>22</small> | <small>4.6</small> | <small>66.2</small> | <small>71.2</small> | <small>2.2</small> |
-| <small>Professional, Scientific, and Technical Services</small> | <small>54</small> | <small>0.7</small> | <small>73.0</small> | <small>71.1</small> | <small>2.1</small> |
-| <small>Information</small> | <small>51</small> | <small>2.5</small> | <small>71.4</small> | <small>71.0</small> | <small>2.0</small> |
-| <small>Admin, Support & Waste Mgmt</small> | <small>56</small> | <small>9.6</small> | <small>72.5</small> | <small>70.9</small> | <small>1.9</small> |
-| <small>Health Care and Social Assistance</small> | <small>62</small> | <small>23.5</small> | <small>71.2</small> | <small>70.5</small> | <small>1.5</small> |
-| <small>Real Estate and Rental and Leasing</small> | <small>53</small> | <small>1.6</small> | <small>67.5</small> | <small>69.9</small> | <small>0.9</small> |
-| <small>Other Services (except Public Administration)</small> | <small>81</small> | <small>2.0</small> | <small>66.2</small> | <small>69.4</small> | <small>0.4</small> |
-| <small>Retail Trade</small> | <small>44-45</small> | <small>5.8</small> | <small>61.8</small> | <small>64.9</small> | <small>-4.0</small> |
-| <small>Wholesale Trade</small> | <small>42</small> | <small>3.4</small> | <small>55.9</small> | <small>64.8</small> | <small>-4.1</small> |
-| <small>Construction</small> | <small>23</small> | <small>4.8</small> | <small>60.0</small> | <small>64.6</small> | <small>-4.4</small> |
-| <small>Manufacturing</small> | <small>31-33</small> | <small>11.2</small> | <small>44.7</small> | <small>58.6</small> | <small>-10.4</small> |
+For each industry, the calculation takes a trained machine learning model and then asks "what would the model-predicted win probability be if all elections were held in that industry instead?" The mean win probability across these counterfactual elections is the standardized win probability. 
 
-### Figure
+![Standardized win rates table](docs/table.png)
 
-The figure below shows the distribution of win probabilities from bootstrapping, shown as a box plot. The median of the boxplot is the given win probability in the table above, and the confidence interval is given by the boxplot whiskers which give the 95% confidence interval.
+Observed industry win rate is the percentage of elections won in the given industry. The _%$\Delta$ vs. observed industry win rate_ tells you how different the standardized win probability is from the unstandardized observed rate. 
 
-The carets indicate the percentage of elections that won in the given industry in the election dataset (the observed industry win rate) so a standarized win probability higher than the caret indicates that, when controlling for other factors that influence election outcome, the industry is easier to win than would be suggested by looking at just the industry success rate. Examples of such industries are Manufacturing (~14% higher standardized win probability than industry win rate), and Wholesale Trade (~10% higher).
+A negative value means that, when controlling for other election variables, the industry as a lower win probability than would be suggested by the observed win rate alone. For example, Accommodation and Food Services has a ~7% lower win probability when standardized. Conversely, Manufacturing as a ~14% higher win probabality when standardized.
 
-Conversely, if the standardized probability is lower than then industry win rate, this suggests that the industry has a higher "inherent" difficulty than would be thought when looking at just the industry win rate. Examples of such sectors are Accommodation and Food Services (~8% lower standardized win probability than industry win rate).
+However, the absolute "difficulty" is given as a percentage difference from the overall win probability across all industries. This overall win probability is 69%. So we can say taht, for example, Educational Services has a 14.5% higher win probability compared to the overall win probability. And Manufacturing has a 10.4% lower win probability than the overall probability, despite the standardized value being higher than the observed industry value alone.
+
+These values are plotted in the figure in the following section.
+
+### Confidence interval of standardized win probabilities
+
+The figure below shows the distribution of standardized win probabilities from bootstrapping as a box plot. The median of the boxplot is the win probability in the table above, and the 95% confidence interval is given by the boxplot whiskers.
+
+The carets indicate observed industry win rate, and the dashed horizontal line gives the overall win probability.
 
 ![Industry differences](docs/gcomp_winprob_XGBoost.png)
 
-The dotted line gives the win probability across all industries given as a weighted sum of the median win probabilities for each industry, weighted by the industry proportion in all elections. 
-
-In general, it seems that the industries with the lowest observed win rates may have a lower inherent difficulty when controlling for other factors that influence election outcomes, and vice versa, industries with the highest observed winrates may be inherently harder when controlling for those same factors. The only industries where the observed winrate is lower than the overall win probability but the standardized win rate is higher than the observed winrate are Utilities and Other Services.
-
-See additional analysis and critiques of the approach in this [Google Doc](https://docs.google.com/document/d/1Lqqyjd6rrg9wdLglbIX5ORfRwJgbsmGgaqrzT2W90w8/edit?usp=sharing)
-
+In general, it seems that the industries with the lowest observed win rates may have a higher win probability when standardizing by other election covariates and, vice versa, industries with the highest observed win rates have lower win probabilities when standardizing by those same factors.
 
 ### Some additional background
 
