@@ -250,13 +250,13 @@ def main() -> int:
     #     linearRegressionModelConfig(drop_ref_level=True)
     # )
 
-    train_logistic_regression(
-        logisticRegressionModelConfig(drop_ref_level=True)
-    )
-
-    # pipeline = train_random_forest(
-    #     randomForestModelConfig()
+    # train_logistic_regression(
+    #     logisticRegressionModelConfig(drop_ref_level=True)
     # )
+
+    pipeline = train_random_forest(
+        randomForestModelConfig()
+    )
     # filename = PROJECT_ROOT / "data" / "random_forest_model.bin"
     # save_model(filename, pipeline)
     

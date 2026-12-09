@@ -1,28 +1,30 @@
 # NLRB Elections Modeling
 
-This project aims to quantify which industries are easiest and hardest to unionize. 
+This project aims to quantify differences in union election win probabilities by the industry in which the election is happening.
 
-It uses National Labor Relations Board (NRLB) union election data from 2010 to the present (compiled by [labordata](https://labordata.bunkum.us/nlrb)) and an LLM pipeline which classifies each NLRB filing into an industry. Machine learning models are built on the election data to control for factors that might affect elections independent of industry like state (different state laws) and year (time varying trend). The industry difficulty is calculated using G-computation on the resulting models, which gives a comparable metric across models. 
+It uses National Labor Relations Board (NLRB) union election data from 2010 to present (compiled by [labordata](https://labordata.bunkum.us/nlrb)) and an LLM pipeline which classifies each NLRB filing into an industry. Machine learning models are built on the election data to control for factors that might affect elections independent of industry like state (different state laws) and year (time varying trend). The industry difficulty is calculated using G-computation on the resulting models, which gives a comparable metric across models. 
 
 ## Main Results
 
-The table below shows the standardized win probability for industries that appeared in elections sufficient number of times to be included. Standardization allows comparison of industries with different observed election characteristics that affect outcome like the state, year of election, representational spending by the union local, size of proposed unit, etc.
+The table below shows the standardized win probability for industries that appeared in elections a sufficient number of times to be included. Standardization allows comparison of industries with different observed election characteristics that affect outcome like the state, year of election, representational spending by the union local, size of proposed unit, etc.
 
 For each industry, the calculation takes a trained machine learning model and then asks "what would the model-predicted win probability be if all elections were held in that industry instead?" The mean win probability across these counterfactual elections is the standardized win probability. 
 
 ![Standardized win rates table](docs/images/table.png)
 
-Observed industry win rate is the percentage of elections won in the given industry. The _%$`\Delta`$ vs. observed industry win rate_ tells you how different the standardized win probability is from the unstandardized observed rate. 
+See the raw data at [`docs/std_win_rates_table.csv`](docs/std_win_rates_table.csv)
 
-A negative value means that, when controlling for other election variables, the industry as a lower win probability than would be suggested by the observed win rate alone. For example, Accommodation and Food Services has a ~7% lower win probability when standardized. Conversely, Manufacturing as a ~14% higher win probabality when standardized.
+Observed industry win rate is the percentage of elections won in the given industry. The _%Δ vs. observed industry win rate_ tells you how different the standardized win probability is from the unstandardized observed rate. 
 
-However, the absolute "difficulty" is given as a percentage difference from the overall win probability across all industries. This overall win probability is 69%. So we can say that, for example, Educational Services has a 14.5% higher win probability compared to the overall win probability. And Manufacturing has a 10.4% lower win probability than the overall probability, despite the standardized value being higher than the observed industry value alone.
+A negative value means that, when controlling for other election variables, the industry has a lower win probability than would be suggested by the observed win rate alone. For example, Accommodation and Food Services has a ~7% lower win probability when standardized. Conversely, Manufacturing as a ~14% higher win probabality when standardized.
+
+However, the absolute "difficulty" is given as a percentage difference from the overall win probability across all industries. This overall win probability is 69%. So we can say that, for example, Educational Services has a 14.5 % points higher win probability compared to the overall win probability. And Manufacturing has a 10.4% lower win probability than the overall probability, despite the standardized value being higher than the observed industry value alone.
 
 These values are plotted in the figure in the following section.
 
 ### Confidence interval of standardized win probabilities
 
-The figure below shows the distribution of standardized win probabilities from bootstrapping as a box plot. The median of the boxplot is the win probability in the table above, and the 95% confidence interval is given by the boxplot whiskers.
+The figure below shows the distribution of standardized win probabilities from bootstrapping as a box plot. Distributions obtained from 500 bootstrap samples. The median of the boxplot is the win probability in the table above, and the 95% confidence interval is given by the boxplot whiskers.
 
 The carets indicate observed industry win rate, and the dashed horizontal line gives the overall win probability.
 
@@ -30,15 +32,34 @@ The carets indicate observed industry win rate, and the dashed horizontal line g
 
 In general, it seems that the industries with the lowest observed win rates have higher win probabilities when standardizing by other election covariates and, vice versa, industries with the highest observed win rates have lower win probabilities when standardizing by those same factors.
 
-### Some caveats
+### Important caveats
 
-G-computation is a technique from casual inference, but here it should not be taken as a measure of causality since the implied question would be ill-posed: "How does putting a union election into an arbitrary industry change the election win probability?" Each union election is fixed in an industry from the start, and we cannot apply industry as a treatment. The goal is to obtain a measure that can be compared across various models, and to try to isolate the relationship between industry and election outcome.
+#### No causation
+G-computation is a technique from causal inference, but here it should not be taken as a measure of causality since the implied question would be ill-posed: "How does putting a union election into an arbitrary industry change the election win probability?" Each union election is fixed in an industry from the start, and we cannot apply industry as a treatment. Therefore, the computation is an extrapolation to election and industry combinations that never occur. However, the goal is to obtain a measure that can be compared across various models, and to try to isolate the relationship between industry and election outcome.
+
+#### Data not included in NLRB elections
+There are inherent limitations in NLRB election data since the NLRB governs only private sector union campaigns. It does not govern public employee unions, or unions at transportation companies covered by the Railway Labor Act. There is also scant data on unions that are voluntarily recognized by employers which would not show up in this election dataset. If there are industry differences in rates of voluntary union recognition by employers, then the differences in win probabilities will exaggerate industry difficulty for those where only difficult campaigns go to an NLRB election.
+
+#### Changing unionization strategy
+Another important factor biasing the sample is a long term trend of fewer elections with higher success rates that researchers have [noted](https://ericdirnbach.medium.com/union-election-wins-decrease-again-in-2026-6f61835179d1) and interpreted as union strategy focusing attention on fewer workplaces for higher chances of winning. This means that the existing data is biased by union strategy. If this strategy has applied only to specific but not all industries, then this likely distorts the differences between industries in standardized win probability. However, if the strategy was implemented after 2010, since election year is a covariate in the models, controlling for year may result in an adjusted win probability that partially reflects industry differences when accounting for the strategy.
+
+#### Turnout included as a model variable
+In typical election modeling, turnout is considered part of the outcome that is only known afterwards, so including it as a model variable is considered inappropriate. However, in my understanding of union campaigns, given that most unit sizes are reasonable (within the dataset, 92% of elections are for units of 150 people or fewer), organizers are often aware of how many people they need to reach and target their efforts at a known set of voters. Of course, actual turnout can't be known until after the election, but turnout can be influenced to a greater degree in union elections, especially in small units, than in typical candidate elections for public office with voters on the order of thousands and millions. For this reason, I wanted to include turnout in the machine learning models to see the degree it affects outcomes, partly as a proxy for organizer effort. 
+
+In any case, when comparing standardized win probabilities with and without turnout included as a variable, the order of industries by standardized win probability did not change, with most industries staying within 1-2% points of the original value. Some industries shifted by ~2-3% points. You can compare the differences by looking at [`docs/gcomp_winprob_XGBoost_withoutturnout.png`](docs/gcomp_winprob_XGBoost_withoutturnout.png). 
+
+One potential reason might be that longer campaigns which might be associated with greater turnout also give employers more time for union-busting tactics, so the overall relationship between turnout and election success is weak. In fact, in the linear models, turnout had negative impact on both the net vote margin and the log odds of success.
 
 ### Other relevant background
 
 This began as a machine learning project on union election outcomes to try to learn what factors play the largest role in election success. With available datasets, I was originally interested in the extent to which representational spending by union locals impacts election outcomes using OLMS LM-2 filing data, but the resulting models showed weak relationship between spending and election success, so I focused on determining industry difficulty of unionizing instead.
 
-I plan to write up more detailed notes analyzing model covariates soon. For now, if interested, feel free to poke around [`notebooks/analysis.ipynb`](notebooks/analysis.ipynb). There might also be figures that interest you in the exploratoy data analysis [notebook](notebooks/eda.ipynb).
+### Work in progress
+
+- I plan to write up more detailed notes analyzing model covariates soon. For now, if interested, feel free to poke around [`notebooks/analysis.ipynb`](notebooks/analysis.ipynb). There might also be figures that interest you in the exploratory data analysis [notebook](notebooks/eda.ipynb).
+- Including labor market tightness by year as a covariate
+- A mixed effects/hierarchical model with time as a separate function fit.
+- Including rate of petition withdrawal by industry. Already have withdrawn petitions ingested. Just need to label industry of those employers and include as a feature.
 
 ## Project Design
 The project proceeds in the following order:
@@ -110,7 +131,7 @@ uv run union_elections_modeling/ingestion/ingest_union_crosswalk.py
 # Transform data to a single view
 uv run union_elections_modeling/transformations/build_analytical_view.py
 
-# Label employers: Will take a very long time
+# Label employers: Will take a very long time. Several hours depending on model chosen
 # Add --limit <N> to label only N employers
 uv run union_elections_modeling/labeling/llm_pipeline.py
 
@@ -123,6 +144,7 @@ docker run -it --rm -p 8080:8080 nlrb_elections_model:latest
 ```
 
 ## Ingestion: Starting data sources
+<details>
 
 ### Data sources
 
@@ -211,25 +233,25 @@ Transformation-specific:
 --view NAME          # name of the view to create (default: analytical_elections)
 ```
 
+</details>
+
 ## Labeling: Industry classification of elections using NAICS
 
-The `union_elections_modeling/labeling/` folder assigns 2022 NAICS codes to employers using the
-`analytical_filings` view, which includes closed cases that never reached an
-election. That lets the labels be joined back to all closed filings to measure
-a withdrawal rate by industry.
+The `union_elections_modeling/labeling/` folder contains the LLM pipeline for assigning 
+2022 NAICS codes to employers. Queries unique employer names from set of all NLRB filings, 
+including for closed cases that never reached an election. 
 
 I was originally going to train a neural network or transformer model to try to predict 
 industry based on name and description of voting/bargaining unit, but given that
-names can be somewhat arbitrary, and the voting unit does not always completely give the
-appropriate industry, decided to just make a pipeline that queries LLMs directly to give a 
-prediction for best NAICS industry code, and associated probability. Like a mini-RAG model by 
-supplying the query with the name of the employer, year of NLRB filing, location of filing,
+names can be somewhat arbitrary, and there's no good training data, decided to just make 
+a pipeline that queries LLMs directly. 
+
+The query supplies the name of the employer, year of NLRB filing, location of filing,
 description of voting unit, and the 20 (NAICS 2 digit) or 96 (NAICS 3 digit) classifications.
-
-Labels are stored in `llm_naics_labels`, with each employer's top-2 two-digit sectors and top-2
-three-digit subsectors (plus probabilities, the query text, and token usage).
-
 Models also returned a confidence score for each label, and only labels with confidence >0.8 were included in modeling dataset.
+
+Labels are stored in `llm_naics_labels`, with each employer's top 2 two-digit sectors and top 2
+three-digit subsectors (plus probabilities, the query text, and token usage).
 
 Breakdown of source of industry labels:
 
@@ -240,25 +262,22 @@ Breakdown of source of industry labels:
 | muse-spark-1.3-contributor | 5762 | 3779 |
 
 
-- `union_elections_modeling/labeling/llm_pipeline.py` batch-classifies unique employers that have a
-  `unit_description` (voting unit or petitioned `sought_unit`) and writes
-  incrementally (resumable, token totals printed at the end). Each run randomly
-  samples employers that are still unlabeled, so `--limit` batches are
-  representative rather than always taking the same rows:
+`union_elections_modeling/labeling/llm_pipeline.py` batch-classifies unique employers that have a
+`unit_description` (voting unit or the sought unit on the petition) and writes
+incrementally. Each run randomly samples employers that are still unlabeled, 
+so `--limit` batches are representative.
+
+### Options
 
 ```bash
-uv run python union_elections_modeling/labeling/llm_pipeline.py --limit 20   # random test batch
-uv run python union_elections_modeling/labeling/llm_pipeline.py              # all unlabeled employers
+--limit 20                  # random test batch
+--overwrite                 # replace labels
+--naics2-only               # 2-digit sectors only
+--model muse-spark          # model choice
+--election {without|with}   # only filings with or without elections
 ```
 
-- `union_elections_modeling/labeling/app.py` is a local web UI for reviewing/correcting labels:
-
-```bash
-uv run python union_elections_modeling/labeling/app.py
-# open http://127.0.0.1:8000/
-```
-
-See `union_elections_modeling/labeling/README.md` for details.
+See `union_elections_modeling/labeling/README.md` for more details.
 
 ## Transformation: Building flat table for modeling
 
@@ -267,8 +286,9 @@ reached an election, plus the matched finance report. Only filings with a
 `date_closed` and at least one election are included; earlier elections for the
 same case are dropped.
 The union name used for finance matching comes from the primary union
-`participant`, and a report is kept only when its coverage
-period (`pd_covered_from` to `pd_covered_to`) contains the election date.
+`participant`, and the report that closed most recently prior to the election is the one that is linked to the election row (`pd_covered_to` < `election_date`).
+
+<details>
 
 It includes:
 
@@ -361,6 +381,8 @@ repeats for employers with multiple cases. Use `llm_naics_labels` directly when
 you need one row per employer. It is only created when `llm_naics_labels` has
 been built; the build script logs and skips it otherwise.
 
+</details>
+
 ## Modeling
 
 I tested out linear regression models (with various kinds of regularization: Ridge, Lasso, ElasticNet), logistic regression, random forest classifiers, and gradient boosted tree classifiers (XGBoost).
@@ -371,7 +393,7 @@ For the classifiers, the target variable is election success, which for NLRB ele
 
 The model results are summarized in the table below. See the [`notebooks/train_experiment.ipynb`](notebooks/train_experiment.ipynb) for parameter tuning figures. Overall, the models do quite poorly, but seem to explain enough variance for industry comparisons to make sense?
 
-| Model | Metric | Hyperparameters |
+| Model | Metric (Test Dataset) | Hyperparameters |
 |---|---|---|
 | `ElasticNet` | RMSE: 0.504 <br> $R^2$ = 0.151 | $\alpha$ = 0.0013 <br> $L_1$ ratio = 0.10 |
 | `LogisticRegression` | ROC AUC = 0.689 | C = 1.668 | 
@@ -384,7 +406,7 @@ The files inside the modeling folder:
 |---|---|
 | `union_elections_modeling/modeling/data.py` | Loads the view, filters it, and adds the regression/classification targets. |
 | `union_elections_modeling/modeling/features.py` | Derives feature columns and builds the preprocessing (standard scaling/one-hot) pipeline. |
-| `union_elections_modeling/modeling/train.py` | Trains the linear, logistic,random forest, and gradient boosted tree models. |
+| `union_elections_modeling/modeling/train.py` | Trains the linear, logistic, random forest, and gradient boosted tree models. |
 | `union_elections_modeling/modeling/predict.py` | FastAPI app that serves the pickled model of choice. |
 | `notebooks/eda.ipynb` | Loads `analytical_elections` and profiles target variable, missingness, union finances, and election features. |
 | `notebooks/train_experiment.ipynb` | Tests various machine learning models to determine which model is best. |
@@ -414,3 +436,4 @@ The `notebooks/analysis.ipynb` analyzes model coefficients, calculates standardi
   labor practice cases are excluded).
 - `archive/` contains the earlier nlrb.gov spreadsheet scraper and is not part
   of the current pipeline.
+ 
