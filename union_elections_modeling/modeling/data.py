@@ -63,7 +63,6 @@ def parse_filter_view(df: pd.DataFrame) -> pd.DataFrame:
     )
     print(f"Only including rows where industry classification confidence >0.8")
     print(f"  There are {sum(df['naics_2_conf'] > 0.8)} rows meeting this criteria")
-    # Include only those with confidence >0.8
     df = df[ df['naics_2_conf'] > LABEL_CONFIDENCE_THRESHOLD ]
     
     df['election_year'] = df['election_date'].dt.year.astype('str')
@@ -117,5 +116,3 @@ def build_classification_dataset() -> pd.DataFrame:
     data = build_basic_dataset()
     data = add_targets(data).dropna(subset=["success"])
     return data.copy()
-
-

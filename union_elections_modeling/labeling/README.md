@@ -1,10 +1,25 @@
 # NAICS labeling
 
-Human note: The README below this paragraph is entirely LLM written, with design decisions from human input.
+Human note: The rest of the README after the first horizontal divier is entirely LLM written, with design decisions from human input.
+
 The goal was to determine the industry classification of each employer for a given NLRB election filing.
-I used the models available with a basic OpenCode Go subscription. Many model choices allowed in pipeline
+I used the models available with an OpenCode Go subscription. Many model choices allowed in pipeline
 but initially started with Gemini 4 Argon to get highest quality results. Switching to cheaper models
 to get higher classification throughput and lower cost. Will review results and compare to determine quality.
+
+Models returned the top 2 NAICS labels, assigning each a confidence score. Only labels with confidence >0.8 were included in modeling dataset.
+
+Breakdown of source of industry labels:
+
+| Model | Employers Labeled | Employers >0.8 confidence |
+|---|---|---|
+| gemini-4-argon             | 5040 | 3610 |
+| claude-haiku-5-5           | 2596 | 1588 |
+| muse-spark-1.3-contributor | 5762 | 3779 |
+
+Initial inspection of labels shows that Gemini 4 Argon labels tend to be accurate, but high cost. Claude Haiku 5.5 labels are of varying quality, and tend to be lower confidence. Muse Spark 1.3 seems to give more precise confidence. Overall, around 60-70% of labels meet the 0.8 confidence threshold.
+
+___
 
 Tools for assigning 2022 NAICS codes to employers, for measuring industry at
 the employer level. Labels live in the `llm_naics_labels` table in the project

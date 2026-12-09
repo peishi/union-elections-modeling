@@ -244,15 +244,15 @@ def save_model(filename, pipeline: Pipeline) -> None:
 
 
 def main() -> int:
-    train_xgboost(xgboostModelConfig())
+    # train_xgboost(xgboostModelConfig())
 
     # train_linear_regression(
     #     linearRegressionModelConfig(drop_ref_level=True)
     # )
 
-    # train_logistic_regression(
-    #     logisticRegressionModelConfig(drop_ref_level=True)
-    # )
+    train_logistic_regression(
+        logisticRegressionModelConfig(drop_ref_level=True)
+    )
 
     # pipeline = train_random_forest(
     #     randomForestModelConfig()
