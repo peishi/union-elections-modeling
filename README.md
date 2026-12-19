@@ -50,6 +50,10 @@ In any case, when comparing standardized win probabilities with and without turn
 
 One potential reason might be that longer campaigns which might be associated with greater turnout also give employers more time for union-busting tactics, so the overall relationship between turnout and election success is weak. In fact, in the linear models, turnout had negative impact on both the net vote margin and the log odds of success.
 
+#### Unfair Labor Practice (ULP) filings by union (or by employer) prior to election not included
+
+We exclude these as a feature in the election modeling because they partly reflect the intrinsic difficulty of a given industry. Of course there _may_ be industry differences in how often unions file ULPs during campaigns, but assuming differences in union filing practices are smaller than the differences between employers that actually engaging in unfair practices interfering in elections that result in ULPs, I do not want to include it as a feature when standardizing the win probabilities to avoid removing some of the "intrinsic" difficulty that I am trying to capture.
+
 ### Other relevant background
 
 This began as a machine learning project on union election outcomes to try to learn what factors play the largest role in election success. With available datasets, I was originally interested in the extent to which representational spending by union locals impacts election outcomes using OLMS LM-2 filing data, but the resulting models showed weak relationship between spending and election success, so I focused on determining industry difficulty of unionizing instead.
@@ -57,6 +61,8 @@ This began as a machine learning project on union election outcomes to try to le
 ### Work in progress
 
 - I plan to write up more detailed notes analyzing model covariates soon. For now, if interested, feel free to poke around [`notebooks/analysis.ipynb`](notebooks/analysis.ipynb). There might also be figures that interest you in the exploratory data analysis [notebook](notebooks/eda.ipynb).
+- Counting number of positions titled "organizer" using officer names from https://labordata.bunkum.us/opdr/ar_disbursements_emp_off
+and summing their representational spending both at local and parent union level as better measure of effort at organizing new unions.
 - Including labor market tightness by year as a covariate
 - A mixed effects/hierarchical model with time as a separate function fit.
 - Including rate of petition withdrawal by industry. Already have withdrawn petitions ingested. Just need to label industry of those employers and include as a feature.
@@ -249,6 +255,7 @@ a pipeline that queries LLMs directly.
 The query supplies the name of the employer, year of NLRB filing, location of filing,
 description of voting unit, and the 20 (NAICS 2 digit) or 96 (NAICS 3 digit) classifications.
 Models also returned a confidence score for each label, and only labels with confidence >0.8 were included in modeling dataset.
+Overall, around 72% of labels meet the 0.8 confidence threshold.
 
 Labels are stored in `llm_naics_labels`, with each employer's top 2 two-digit sectors and top 2
 three-digit subsectors (plus probabilities, the query text, and token usage).
@@ -257,9 +264,9 @@ Breakdown of source of industry labels:
 
 | Model | Employers Labeled | Employers >0.8 confidence |
 |---|---|---|
-| gemini-4-argon             | 5040 | 3610 |
-| claude-haiku-5-5           | 2596 | 1588 |
-| muse-spark-1.3-contributor | 5762 | 3779 |
+| gemini-decision-1          | 5824 | 4231 |
+| muse-spark-1.3-contributor | 5762 | 4160 |
+| gemini-4-argon             | 5040 | 3643 |
 
 
 `union_elections_modeling/labeling/llm_pipeline.py` batch-classifies unique employers that have a

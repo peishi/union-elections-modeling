@@ -13,11 +13,11 @@ Breakdown of source of industry labels:
 
 | Model | Employers Labeled | Employers >0.8 confidence |
 |---|---|---|
-| gemini-4-argon             | 5040 | 3610 |
-| claude-haiku-5-5           | 2596 | 1588 |
-| muse-spark-1.3-contributor | 5762 | 3779 |
+| gemini-decision-1          | 5824 | 4231 |
+| muse-spark-1.3-contributor | 5762 | 4160 |
+| gemini-4-argon             | 5040 | 3643 |
 
-Initial inspection of labels shows that Gemini 4 Argon labels tend to be accurate, but high cost. Claude Haiku 5.5 labels are of varying quality, and tend to be lower confidence. Muse Spark 1.3 seems to give more precise confidence. Overall, around 60-70% of labels meet the 0.8 confidence threshold.
+Initial inspection of labels shows that Gemini 4 Argon labels tend to be accurate, but high cost. Muse Spark 1.3 seems to give more precise confidence. Found out that I could use a decision model (gemini-decision-1) which gives calibrated probabilities when asked to make a choice. Also much faster. Used that for the majority of employers. Downside is that decision models don't give free text rationale for their choice of NAICS label, so inspection is a bit more opaque. Overall, around 72% of labels meet the 0.8 confidence threshold.
 
 ___
 
@@ -69,8 +69,18 @@ Options:
 ```
 
 `--model` (and `--fallback-model`) accept the full IDs `gemini-4-argon`,
-`gpt-6-luna`, `claude-haiku-5-5`, and `muse-spark-1.3-contributor`, or the aliases `gemini` /
-`gemini-4`, `gpt` / `gpt-6` / `luna`, `claude` / `haiku`, and `muse` / `spark`.
+`gpt-6-luna`, `claude-haiku-5-5`, `muse-spark-1.3-contributor`, and
+`gemini-decision-1`, or the aliases `gemini` / `gemini-4`, `gpt` / `gpt-6` /
+`luna`, `claude` / `haiku`, `muse` / `spark`, and `decision` / `gdec` /
+`gemini-1-decision`.
+
+`gemini-decision-1` is a **decision model**: it scores fixed options instead of
+generating text. The pipeline sends one `choice` question over the 20-sector
+catalog with the employer name, filing year, location, and unit description as
+the `state`, then writes the two highest-probability sectors as `naics_2`
+(`naics_3` stays empty). Decision models have no chat fallback, so the run stops
+on exhaustion rather than switching models, and `--one-step` / `--naics2-only`
+are ignored when it is selected.
 
 The fallback defaults to `gpt-6-luna`, except when you start on `gpt-6-luna`, in
 which case it defaults to `gemini-4-argon`. Pass `--fallback-model` explicitly to
@@ -190,6 +200,12 @@ Each model has its own default output-token ceiling: 2048 for `gemini-4-argon`,
 and 8192 for `gpt-6-luna`, `claude-haiku-5-5`, and `muse-spark-1.3-contributor`
 (the reasoning models spend part of that budget on internal chain-of-thought).
 Override it for every model with `--max-tokens`.
+
+`gemini-decision-1` calls the System One decisions endpoint
+(`POST https://opencode.ai/inference/go/systemone/v1/systemone`) with the same
+`OPENCODE_GO_API` key. Decision requests need no `x-opencode-session` header and
+bill input tokens only (output tokens are always 0), so `--max-tokens` does not
+apply.
 
 ## NAICS data
 

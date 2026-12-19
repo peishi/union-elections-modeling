@@ -28,13 +28,20 @@ run is resumable; ``--overwrite`` re-queries and replaces existing rows.  The
 old interactive ``naics_labels`` table is dropped.
 
 The starting model is ``gemini-4-argon`` by default; choose another with
-``--model`` (``gemini``, ``claude``, ``gpt`` and ``muse`` aliases work).  Each
-model has its own default output-token ceiling (2048 for ``gemini-4-argon`` and
-8192 for the lighter models, since reasoning models spend part of the budget on
-internal reasoning); pass ``--max-tokens`` to override it.  On exhaustion the
-client switches to the fallback model — ``gpt-6-luna`` by default — and records
-the model that produced each row.  Token consumption is accumulated from the API
-responses and printed at the end.
+``--model`` (``gemini``, ``claude``, ``gpt``, ``muse`` and ``decision`` aliases
+work).  Each model has its own default output-token ceiling (2048 for
+``gemini-4-argon`` and 8192 for the lighter models, since reasoning models spend
+part of the budget on internal reasoning); pass ``--max-tokens`` to override it.
+On exhaustion the client switches to the fallback model — ``gpt-6-luna`` by
+default — and records the model that produced each row.  Token consumption is
+accumulated from the API responses and printed at the end.
+
+``gemini-decision-1`` is a decision model: instead of generating text it scores
+the 20-sector catalog and returns a probability for every 2-digit sector.  The
+pipeline runs it as a single ``choice`` question against the employer details
+(name, filing year, location, unit description) and writes the two highest
+sectors as ``naics_2`` (``naics_3`` is left empty).  There is no chat fallback
+for this model, and ``--one-step`` / ``--naics2-only`` are ignored.
 
 Usage
 -----
@@ -45,6 +52,7 @@ Usage
     uv run python labeling/llm_pipeline.py --naics2-only      # 2-digit sectors only
     uv run python labeling/llm_pipeline.py --model claude     # start with Haiku
     uv run python labeling/llm_pipeline.py --model gpt        # start with GPT-6 Luna
+    uv run python labeling/llm_pipeline.py --model decision   # decision model
     uv run python labeling/llm_pipeline.py --election without # only no-election cases
 """
 
@@ -67,9 +75,11 @@ from llm import (
     DEFAULT_BASE_URL,
     DEFAULT_FALLBACK_MODEL,
     DEFAULT_MODEL,
+    GEMINI_DECISION,
     GPT6_LUNA,
     LLMClient,
     MUSE_SPARK,
+    is_decision_model,
     resolve_model,
 )
 
@@ -226,6 +236,25 @@ def build_one_step_prompt(
         "--- Employer ---\n"
         f"{_employer_block(employer)}\n"
     )
+
+
+def build_decision_questions(catalogs: dict[str, Any]) -> dict[str, Any]:
+    """Decision-model question set: pick one 2-digit sector from the catalog.
+
+    The decision model returns a probability for *every* option, so the
+    pipeline takes the two highest as ``naics_2``.
+    """
+    return {
+        "sector": {
+            "type": "choice",
+            "instructions": (
+                "Which 2022 NAICS 2-digit sector best describes this employer? "
+                "Use the employer name, location, filing year and bargaining "
+                "unit description."
+            ),
+            "criteria": dict(catalogs["sector_titles"]),
+        }
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -494,12 +523,55 @@ def process_one(
     stop_event: threading.Event,
     one_step: bool,
     naics2_only: bool = False,
+    decision: bool = False,
 ) -> dict[str, Any] | None:
     if stop_event.is_set():
         return None
     parsed = False
     try:
-        if naics2_only:
+        if decision:
+            state = _employer_block(employer)
+            questions = build_decision_questions(catalogs)
+            result = client.decision(state, questions)
+            answer = result.answers.get("sector") or {}
+            probabilities = answer.get("probabilities") or {}
+            ranked = sorted(
+                probabilities.items(),
+                key=lambda kv: (
+                    kv[1] if isinstance(kv[1], (int, float)) else -1.0
+                ),
+                reverse=True,
+            )
+            naics_2 = [
+                {
+                    "code": code,
+                    "title": catalogs["sector_titles"][code],
+                    "probability": _parse_probability(probability),
+                }
+                for code, probability in ranked[:2]
+                if code in catalogs["sector_titles"]
+            ]
+            if not naics_2:
+                # No usable answer: leave the employer unlabeled for a retry.
+                return {
+                    "employer": employer["employer_name"],
+                    "model": result.model,
+                    "usage": result.usage,
+                    "parsed": False,
+                    "blank_step1": True,
+                }
+            query_text = json.dumps(
+                {"state": state, "questions": questions}, ensure_ascii=False
+            )
+            raw_response = json.dumps(result.raw, ensure_ascii=False)
+            _record(
+                writer, employer, naics_2, [], "", query_text,
+                raw_response, result.model, result.usage,
+            )
+            model = result.model
+            usage = result.usage
+            parsed = True
+        elif naics2_only:
             prompt = build_step1_prompt(employer, catalogs)
             result = client.chat(
                 [{"role": "user", "content": prompt}], max_tokens=max_tokens
@@ -577,7 +649,7 @@ def process_one(
             parsed = bool(naics_2 and naics_3)
     except Exception as exc:  # noqa: BLE001 - logged and counted
         LOG.error("failed for %s: %s", employer["employer_name"], exc)
-        if client.fallback_active and _is_fatal(exc):
+        if _is_fatal(exc) and (client.fallback_active or not client.fallback_model):
             stop_event.set()
         return None
 
@@ -641,8 +713,8 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         metavar="NAME",
         help=(
             f"model to start with: {DEFAULT_MODEL}, {GPT6_LUNA}, "
-            f"{CLAUDE_MODEL} or {MUSE_SPARK} "
-            "(aliases: gemini, gpt, claude, muse)"
+            f"{CLAUDE_MODEL}, {MUSE_SPARK} or {GEMINI_DECISION} "
+            "(aliases: gemini, gpt, claude, muse, decision)"
         ),
     )
     parser.add_argument(
@@ -686,26 +758,32 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not employers:
         LOG.info("No employers to label (use --overwrite to re-query).")
         return 0
-    if args.naics2_only:
+    decision = is_decision_model(args.model)
+    if decision:
+        mode = "decision"
+    elif args.naics2_only:
         mode = "naics2-only"
     elif args.one_step:
         mode = "one-step"
     else:
         mode = "two-step"
-    fallback_model = getattr(args, "fallback_model", None) or (
-        DEFAULT_FALLBACK_MODEL if args.model != DEFAULT_FALLBACK_MODEL else DEFAULT_MODEL
-    )
-    if fallback_model == args.model:
-        fallback_model = (
-            DEFAULT_MODEL if args.model != DEFAULT_MODEL else DEFAULT_FALLBACK_MODEL
+    if decision:
+        fallback_model = ""
+    else:
+        fallback_model = getattr(args, "fallback_model", None) or (
+            DEFAULT_FALLBACK_MODEL if args.model != DEFAULT_FALLBACK_MODEL else DEFAULT_MODEL
         )
+        if fallback_model == args.model:
+            fallback_model = (
+                DEFAULT_MODEL if args.model != DEFAULT_MODEL else DEFAULT_FALLBACK_MODEL
+            )
     LOG.info(
         "Labeling %s employers (%s) with %s workers; model=%s fallback=%s",
         len(employers),
         mode,
         args.workers,
         args.model,
-        fallback_model,
+        fallback_model or "none",
     )
 
     client = LLMClient(
@@ -721,7 +799,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     def work(employer: dict[str, Any]) -> None:
         outcome = process_one(
             client, writer, employer, catalogs, args.max_tokens, stop_event,
-            args.one_step, args.naics2_only,
+            args.one_step, args.naics2_only, decision,
         )
         with counter_lock:
             counter["done"] += 1
