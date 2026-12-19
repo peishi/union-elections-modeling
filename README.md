@@ -74,6 +74,7 @@ The project proceeds in the following order:
 - **Transformation**: Joining raw data into a single flat view for machine learning models 
 - **Modeling**: Loading data, feature engineering, model training.
 - **Analysis**: Calculating standardized win probabilities by industry, bootstrapping, comparing model coefficients, etc.
+- **Dashboarding**: Loading the data into PowerBI, modeling, and building interactive data visualization
 
 Folder structure
 ```
@@ -96,12 +97,13 @@ union-elections-modeling/
 │    │    └── static/
 │    │         ├── index.html
 │    │         └── naics_sectors.json
-│    └── modeling/
-│         ├── __init__.py
-│         ├── data.py
-│         ├── features.py
-│         ├── train.py
-│         └── predict.py
+│    ├── modeling/
+│    │     ├── __init__.py
+│    │     ├── data.py
+│    │     ├── features.py
+│    │     ├── train.py
+│    │     └── predict.py
+│    └── powerbi/
 └── notebooks/
      ├── analysis.ipynb
      ├── eda.ipynb
@@ -427,6 +429,19 @@ uv run python union_elections_modeling/modeling/train.py
 ## Analysis
 
 The `notebooks/analysis.ipynb` analyzes model coefficients, calculates standardized win probability and bootstrapped distributions.
+
+### Dashboarding: PowerBI
+
+I built (almost) the same data model that was created via `build_analytical_view.py` into PowerBI to
+visualize trends and make some interactive charts.
+
+The data model can be seen below:
+
+![power bi data model](docs/images/powerbi_model.png)
+
+The charts I made are below:
+
+![power bi dash](docs/images/powerbi_dash.png)
 
 ## Notes and caveats
 
