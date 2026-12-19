@@ -1,0 +1,152 @@
+{
+  "version": "1.1.0",
+  "diagrams": [
+    {
+      "ordinal": 0,
+      "scrollPosition": {
+        "x": 0,
+        "y": 7.0466657361944769
+      },
+      "nodes": [
+        {
+          "location": {
+            "x": 1097.7306872086072,
+            "y": 344.72300159909423
+          },
+          "nodeIndex": "ar_disbursements_total",
+          "nodeLineageTag": "12468c18-870a-4140-a83c-8fc24e6cca58",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 1
+        },
+        {
+          "location": {
+            "x": 134.73599330060028,
+            "y": 50.861922768705583
+          },
+          "nodeIndex": "election",
+          "nodeLineageTag": "93ab5bb4-dd0b-44a9-9efc-a86050aaaeb8",
+          "size": {
+            "height": 359.37865512881154,
+            "width": 234
+          },
+          "zIndex": 2
+        },
+        {
+          "location": {
+            "x": 442.36587502996144,
+            "y": 320.74031310833732
+          },
+          "nodeIndex": "election_result",
+          "nodeLineageTag": "cb447635-122d-413e-ab1a-75feffbbe547",
+          "size": {
+            "height": 272,
+            "width": 234
+          },
+          "zIndex": 3
+        },
+        {
+          "location": {
+            "x": 443.93994138025209,
+            "y": 0
+          },
+          "nodeIndex": "filings",
+          "nodeLineageTag": "9445e50e-8955-4abf-9914-fc7f2c9c4b33",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 8
+        },
+        {
+          "location": {
+            "x": 134.73599330060028,
+            "y": 559.965226029814
+          },
+          "nodeIndex": "llm_naics_labels",
+          "nodeLineageTag": "c4b8a832-ac2a-4c62-a1e0-4f1debd736b5",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 9
+        },
+        {
+          "location": {
+            "x": 773.809350190986,
+            "y": 344.72300159909418
+          },
+          "nodeIndex": "lm_data",
+          "nodeLineageTag": "8f7546fd-d074-4568-9432-ec20bbad23b9",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 6
+        },
+        {
+          "location": {
+            "x": 751.97594863793518,
+            "y": 0
+          },
+          "nodeIndex": "participant",
+          "nodeLineageTag": "eefa7bb6-959f-4bea-81ff-1b95b21afb70",
+          "size": {
+            "height": 300,
+            "width": 234
+          },
+          "zIndex": 4
+        },
+        {
+          "location": {
+            "x": 445.63735573621852,
+            "y": 621.67353240518662
+          },
+          "nodeIndex": "tally",
+          "nodeLineageTag": "8d180fab-5a66-429a-8181-8385e8c04ce6",
+          "size": {
+            "height": 181.6373325889557,
+            "width": 234
+          },
+          "zIndex": 5
+        },
+        {
+          "location": {
+            "x": 1075.0639508710683,
+            "y": 28.186662944777936
+          },
+          "nodeIndex": "union_names_crosswalk",
+          "nodeLineageTag": "bab7e416-d871-46d4-8d26-1e89fd97ef2a",
+          "size": {
+            "height": 248,
+            "width": 234
+          },
+          "zIndex": 7
+        },
+        {
+          "location": {
+            "x": 1332.9640158895795,
+            "y": 31.286658794138702
+          },
+          "nodeIndex": "_Measures",
+          "nodeLineageTag": "7b1a129c-d16b-4b78-a886-8d614fd92f28",
+          "size": {
+            "height": 254.79864675456182,
+            "width": 234
+          },
+          "zIndex": 0
+        }
+      ],
+      "name": "All tables",
+      "zoomValue": 70.95554390096882,
+      "pinKeyFieldsToTop": false,
+      "showExtraHeaderInfo": false,
+      "hideKeyFieldsWhenCollapsed": false,
+      "tablesLocked": false
+    }
+  ],
+  "selectedDiagram": "All tables",
+  "defaultDiagram": "All tables"
+}

@@ -1,0 +1,117 @@
+table election
+	lineageTag: 93ab5bb4-dd0b-44a9-9efc-a86050aaaeb8
+
+	column election_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 3fa3ee9c-e73d-41de-a923-f2b4ecd9cc5b
+		summarizeBy: none
+		sourceColumn: election_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column case_number
+		dataType: string
+		lineageTag: 88e4e42c-6d4c-47bb-80b8-61e3f33641fd
+		summarizeBy: none
+		sourceColumn: case_number
+
+		annotation SummarizationSetBy = Automatic
+
+	column voting_unit_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 4322a311-cdee-40dc-85ed-70ca410ed1cf
+		summarizeBy: sum
+		sourceColumn: voting_unit_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: e8d0f55f-1917-4179-b464-e101dfd6c87e
+		summarizeBy: none
+		sourceColumn: date
+
+		variation Variation
+			isDefault
+			relationship: 216b9563-f495-4fdc-abe1-3bc09c69015d
+			defaultHierarchy: LocalDateTable_f5f8fbc4-cc5f-488b-b0b7-8b01993820c4.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column tally_type
+		dataType: string
+		lineageTag: 617b478f-cab1-40e4-b2ac-8928f5022ea6
+		summarizeBy: none
+		sourceColumn: tally_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column ballot_type
+		dataType: string
+		lineageTag: 69530ab1-fd14-49b5-a65b-a4c2b65f86f9
+		summarizeBy: none
+		sourceColumn: ballot_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column unit_size
+		dataType: int64
+		formatString: 0
+		lineageTag: e30cfdff-27bb-4063-9031-28e975b21dc4
+		summarizeBy: sum
+		sourceColumn: unit_size
+
+		annotation SummarizationSetBy = Automatic
+
+	column created_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 9a41690a-a070-4125-98a0-a251e79542aa
+		summarizeBy: none
+		sourceColumn: created_at
+
+		variation Variation
+			isDefault
+			relationship: 3a4c7a40-297e-4622-8d7a-475ab02e6667
+			defaultHierarchy: LocalDateTable_83a4a7b1-f051-40e0-8fb5-95cc3e4db56e.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+	column closest_to_filing_close =
+			
+			VAR CloseDate = RELATED ( filings[date_closed] )
+			VAR ThisCase = election[case_number]
+			VAR ThisGap = ABS ( INT ( election[date] - CloseDate ) )
+			VAR MinGap =
+			    MINX (
+			        FILTER ( ALL ( election ), election[case_number] = ThisCase ),
+			        ABS ( INT ( election[date] - CloseDate ) )
+			    )
+			RETURN
+			    IF ( ISBLANK ( CloseDate ), FALSE (), ThisGap = MinGap )
+		formatString: """TRUE"";""TRUE"";""FALSE"""
+		lineageTag: 6e496127-6705-4b8b-a138-61afd831d53e
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	partition election = m
+		mode: import
+		source =
+				let
+				    Source = Folder.Files("D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet"),
+				    #"Filtered Rows" = Table.SelectRows(Source, each ([Extension] = ".parquet")),
+				    #"D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet\_election parquet" = #"Filtered Rows"{[#"Folder Path"="D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet\",Name="election.parquet"]}[Content],
+				    #"Imported Parquet" = Parquet.Document(#"D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet\_election parquet")
+				in
+				    #"Imported Parquet"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

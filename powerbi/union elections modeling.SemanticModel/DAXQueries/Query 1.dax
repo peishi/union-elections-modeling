@@ -1,0 +1,14 @@
+DEFINE
+    MEASURE tally[Success] = 
+		
+
+EVALUATE
+TOPN (
+    20,
+    SUMMARIZECOLUMNS (
+        election[election_id],
+        "Votes For", [Votes For],
+        "Votes Against", [Votes Against],
+        "Net Vote Margin", [Net Vote Margin]
+    )
+)

@@ -1,0 +1,333 @@
+table ar_disbursements_total
+	lineageTag: 12468c18-870a-4140-a83c-8fc24e6cca58
+
+	column rpt_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 9b29bff0-63ae-4f02-8f8d-3edde298858e
+		summarizeBy: none
+		sourceColumn: rpt_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column representational
+		dataType: int64
+		formatString: 0
+		lineageTag: 5473e3c8-d5ad-4dde-a196-fc18e1f07a2a
+		summarizeBy: sum
+		sourceColumn: representational
+
+		annotation SummarizationSetBy = Automatic
+
+	column political
+		dataType: int64
+		formatString: 0
+		lineageTag: 1cf9498b-656c-455d-b82e-03b4f89467e2
+		summarizeBy: sum
+		sourceColumn: political
+
+		annotation SummarizationSetBy = Automatic
+
+	column contributions
+		dataType: int64
+		formatString: 0
+		lineageTag: 00e9b2dd-456a-4b20-a26f-f1a7b50c8e8b
+		summarizeBy: sum
+		sourceColumn: contributions
+
+		annotation SummarizationSetBy = Automatic
+
+	column general_overhead
+		dataType: int64
+		formatString: 0
+		lineageTag: 45e41f61-ceb1-424a-942a-18b29e698769
+		summarizeBy: sum
+		sourceColumn: general_overhead
+
+		annotation SummarizationSetBy = Automatic
+
+	column union_administration
+		dataType: int64
+		formatString: 0
+		lineageTag: e7c003b6-4c18-4f0b-a1a0-e0fc91a58b6b
+		summarizeBy: sum
+		sourceColumn: union_administration
+
+		annotation SummarizationSetBy = Automatic
+
+	column withheld
+		dataType: int64
+		formatString: 0
+		lineageTag: db817e81-483f-421d-abc8-7927ea68adc2
+		summarizeBy: sum
+		sourceColumn: withheld
+
+		annotation SummarizationSetBy = Automatic
+
+	column members
+		dataType: int64
+		formatString: 0
+		lineageTag: a0ffdab2-fecf-429b-9396-0785a9138e4a
+		summarizeBy: sum
+		sourceColumn: members
+
+		annotation SummarizationSetBy = Automatic
+
+	column supplies
+		dataType: int64
+		formatString: 0
+		lineageTag: 5fea04dc-ad0e-4687-a88b-9f0d80198ee6
+		summarizeBy: sum
+		sourceColumn: supplies
+
+		annotation SummarizationSetBy = Automatic
+
+	column fees
+		dataType: int64
+		formatString: 0
+		lineageTag: 8a0898c2-5c5b-4d4a-bf50-ca620f55a7ff
+		summarizeBy: sum
+		sourceColumn: fees
+
+		annotation SummarizationSetBy = Automatic
+
+	column administration
+		dataType: int64
+		formatString: 0
+		lineageTag: 4cda84c8-b535-4532-a98c-a1fb32702d62
+		summarizeBy: sum
+		sourceColumn: administration
+
+		annotation SummarizationSetBy = Automatic
+
+	column direct_taxes
+		dataType: int64
+		formatString: 0
+		lineageTag: 49c95592-f1ac-4329-a0d0-56152a06a0f5
+		summarizeBy: sum
+		sourceColumn: direct_taxes
+
+		annotation SummarizationSetBy = Automatic
+
+	column strike_benefits
+		dataType: int64
+		formatString: 0
+		lineageTag: 7b0c5413-dff8-415e-a214-bf7e0f12cc0c
+		summarizeBy: sum
+		sourceColumn: strike_benefits
+
+		annotation SummarizationSetBy = Automatic
+
+	column per_capita_tax
+		dataType: int64
+		formatString: 0
+		lineageTag: 2c819187-b45a-443c-9db8-fa0e303d3c71
+		summarizeBy: sum
+		sourceColumn: per_capita_tax
+
+		annotation SummarizationSetBy = Automatic
+
+	column to_officers
+		dataType: int64
+		formatString: 0
+		lineageTag: 0802022e-a3c2-445c-8801-ea1c92437d11
+		summarizeBy: sum
+		sourceColumn: to_officers
+
+		annotation SummarizationSetBy = Automatic
+
+	column investments
+		dataType: int64
+		formatString: 0
+		lineageTag: ea1fe64c-36aa-474f-bfef-720a57bc084b
+		summarizeBy: sum
+		sourceColumn: investments
+
+		annotation SummarizationSetBy = Automatic
+
+	column benefits
+		dataType: int64
+		formatString: 0
+		lineageTag: 62d34c0a-0925-4b21-94ef-b8deeaeb9aaf
+		summarizeBy: sum
+		sourceColumn: benefits
+
+		annotation SummarizationSetBy = Automatic
+
+	column loans_made
+		dataType: int64
+		formatString: 0
+		lineageTag: 2c1b47ee-8d28-4151-b896-20f6772eb192
+		summarizeBy: sum
+		sourceColumn: loans_made
+
+		annotation SummarizationSetBy = Automatic
+
+	column loans_payment
+		dataType: int64
+		formatString: 0
+		lineageTag: 25ead5fb-aff4-4144-913a-28eca0efcbdd
+		summarizeBy: sum
+		sourceColumn: loans_payment
+
+		annotation SummarizationSetBy = Automatic
+
+	column affiliates
+		dataType: int64
+		formatString: 0
+		lineageTag: 9b5d0946-b764-47d6-ada0-058c845fe701
+		summarizeBy: sum
+		sourceColumn: affiliates
+
+		annotation SummarizationSetBy = Automatic
+
+	column other_disbursements
+		dataType: int64
+		formatString: 0
+		lineageTag: 35fc8ed6-af53-455a-ab24-9a92b929df98
+		summarizeBy: sum
+		sourceColumn: other_disbursements
+
+		annotation SummarizationSetBy = Automatic
+
+	column to_employees
+		dataType: int64
+		formatString: 0
+		lineageTag: 385665f1-2424-4d94-9517-670d9926b29f
+		summarizeBy: sum
+		sourceColumn: to_employees
+
+		annotation SummarizationSetBy = Automatic
+
+	column less_total_disbursed
+		dataType: int64
+		formatString: 0
+		lineageTag: c71c2187-57a2-48b1-8167-1a8f6eb65e3b
+		summarizeBy: sum
+		sourceColumn: less_total_disbursed
+
+		annotation SummarizationSetBy = Automatic
+
+	column withheld_not_disbursed
+		dataType: int64
+		formatString: 0
+		lineageTag: 6d2437a4-bfc4-46e9-bf07-8cbbb0175dc6
+		summarizeBy: sum
+		sourceColumn: withheld_not_disbursed
+
+		annotation SummarizationSetBy = Automatic
+
+	column officer_deductions
+		dataType: int64
+		formatString: 0
+		lineageTag: b5dd7ff4-4758-4347-afd6-51720d6753da
+		summarizeBy: sum
+		sourceColumn: officer_deductions
+
+		annotation SummarizationSetBy = Automatic
+
+	column employee_deductions
+		dataType: int64
+		formatString: 0
+		lineageTag: 9de5987e-5875-4a20-96e6-116203faa456
+		summarizeBy: sum
+		sourceColumn: employee_deductions
+
+		annotation SummarizationSetBy = Automatic
+
+	column inv_purch_reinvestments
+		dataType: int64
+		formatString: 0
+		lineageTag: 16b542fc-d534-43bd-888e-1011b7d563c1
+		summarizeBy: sum
+		sourceColumn: inv_purch_reinvestments
+
+		annotation SummarizationSetBy = Automatic
+
+	column all_other_rep_activities
+		dataType: int64
+		formatString: 0
+		lineageTag: 3214d343-3095-4a08-8e5b-58ceab3beb92
+		summarizeBy: sum
+		sourceColumn: all_other_rep_activities
+
+		annotation SummarizationSetBy = Automatic
+
+	column all_other_pol_activities
+		dataType: int64
+		formatString: 0
+		lineageTag: 841323a6-f75e-4295-a2ca-7aa9f71134c5
+		summarizeBy: sum
+		sourceColumn: all_other_pol_activities
+
+		annotation SummarizationSetBy = Automatic
+
+	column all_other_contributions
+		dataType: int64
+		formatString: 0
+		lineageTag: de5d2d6d-ddaf-409c-bb0d-ea9e76885b90
+		summarizeBy: sum
+		sourceColumn: all_other_contributions
+
+		annotation SummarizationSetBy = Automatic
+
+	column all_other_gen_overhead
+		dataType: int64
+		formatString: 0
+		lineageTag: 5f8b0f96-e776-4e98-b341-83b7347f8102
+		summarizeBy: sum
+		sourceColumn: all_other_gen_overhead
+
+		annotation SummarizationSetBy = Automatic
+
+	column all_other_union_admin
+		dataType: int64
+		formatString: 0
+		lineageTag: e3d15606-d6cb-4677-80c2-36894ee55194
+		summarizeBy: sum
+		sourceColumn: all_other_union_admin
+
+		annotation SummarizationSetBy = Automatic
+
+	column off_admin_expense
+		dataType: int64
+		formatString: 0
+		lineageTag: f76c2b5d-6d60-4624-9bd1-948a59575c6f
+		summarizeBy: sum
+		sourceColumn: off_admin_expense
+
+		annotation SummarizationSetBy = Automatic
+
+	column edu_pub_expense
+		dataType: int64
+		formatString: 0
+		lineageTag: 2152f361-4a9e-467d-b4a2-e8dd2ba7ca4f
+		summarizeBy: sum
+		sourceColumn: edu_pub_expense
+
+		annotation SummarizationSetBy = Automatic
+
+	column pro_fees
+		dataType: int64
+		formatString: 0
+		lineageTag: 18400c97-6c5b-4b0f-8f6d-0e17382c0777
+		summarizeBy: sum
+		sourceColumn: pro_fees
+
+		annotation SummarizationSetBy = Automatic
+
+	partition ar_disbursements_total = m
+		mode: import
+		source =
+				let
+				    Source = Folder.Files("D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet"),
+				    #"Filtered Rows" = Table.SelectRows(Source, each ([Extension] = ".parquet")),
+				    #"D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet\_ar_disbursements_total parquet" = #"Filtered Rows"{[#"Folder Path"="D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet\",Name="ar_disbursements_total.parquet"]}[Content],
+				    #"Imported Parquet" = Parquet.Document(#"D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet\_ar_disbursements_total parquet")
+				in
+				    #"Imported Parquet"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

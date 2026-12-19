@@ -1,0 +1,120 @@
+table participant
+	lineageTag: eefa7bb6-959f-4bea-81ff-1b95b21afb70
+
+	column case_number
+		dataType: string
+		lineageTag: 1fd3c9c3-832d-43fb-a6aa-251b92dd57b7
+		summarizeBy: none
+		sourceColumn: case_number
+
+		annotation SummarizationSetBy = Automatic
+
+	column participant
+		dataType: string
+		lineageTag: 57d4db88-47dc-4907-934c-8f5bfd813cf7
+		summarizeBy: none
+		sourceColumn: participant
+
+		annotation SummarizationSetBy = Automatic
+
+	column type
+		dataType: string
+		lineageTag: 0fa781c5-7dbf-4399-99bd-a00823098546
+		summarizeBy: none
+		sourceColumn: type
+
+		annotation SummarizationSetBy = Automatic
+
+	column subtype
+		dataType: string
+		lineageTag: 524f200b-6367-42a5-83df-17d48b2403c9
+		summarizeBy: none
+		sourceColumn: subtype
+
+		annotation SummarizationSetBy = Automatic
+
+	column address
+		dataType: string
+		lineageTag: a99871ba-1329-4a8f-a7f0-8d6f017d414c
+		summarizeBy: none
+		sourceColumn: address
+
+		annotation SummarizationSetBy = Automatic
+
+	column address_1
+		dataType: string
+		lineageTag: 55c1b993-a110-4946-81ec-e8d01d43083f
+		summarizeBy: none
+		sourceColumn: address_1
+
+		annotation SummarizationSetBy = Automatic
+
+	column address_2
+		dataType: string
+		lineageTag: f82b71fe-5d00-4eb3-b695-5510bd01ee7d
+		summarizeBy: none
+		sourceColumn: address_2
+
+		annotation SummarizationSetBy = Automatic
+
+	column city
+		dataType: string
+		lineageTag: 82440e52-99fa-463e-bfbc-d613360f12cf
+		summarizeBy: none
+		sourceColumn: city
+
+		annotation SummarizationSetBy = Automatic
+
+	column state
+		dataType: string
+		lineageTag: ff2be799-3d5d-4c55-84ae-fcd46b32e10d
+		summarizeBy: none
+		sourceColumn: state
+
+		annotation SummarizationSetBy = Automatic
+
+	column zip
+		dataType: string
+		lineageTag: 2c6a45ef-bf05-4936-a106-9b8bf63747e9
+		summarizeBy: none
+		sourceColumn: zip
+
+		annotation SummarizationSetBy = Automatic
+
+	column phone_number
+		dataType: string
+		lineageTag: 3837e27d-9271-42b9-801b-1a4f3ab4ca64
+		summarizeBy: none
+		sourceColumn: phone_number
+
+		annotation SummarizationSetBy = Automatic
+
+	column created_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: f661203c-d5f2-4328-b54b-7005061fd167
+		summarizeBy: none
+		sourceColumn: created_at
+
+		variation Variation
+			isDefault
+			relationship: f8b562c4-7765-4f6c-b3c6-d1498a719b9e
+			defaultHierarchy: LocalDateTable_6c8910c3-855a-4658-91b2-015cdea91cbf.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+	partition participant = m
+		mode: import
+		source =
+				let
+				    Source = Folder.Files("D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet"),
+				    #"Filtered Rows" = Table.SelectRows(Source, each ([Extension] = ".parquet")),
+				    #"D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet\_participant parquet" = #"Filtered Rows"{[#"Folder Path"="D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet\",Name="participant.parquet"]}[Content],
+				    #"Imported Parquet" = Parquet.Document(#"D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet\_participant parquet")
+				in
+				    #"Imported Parquet"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

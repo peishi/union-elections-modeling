@@ -1,0 +1,532 @@
+table lm_data
+	lineageTag: 8f7546fd-d074-4568-9432-ec20bbad23b9
+
+	column union_name
+		dataType: string
+		lineageTag: 20eda219-b82b-4524-93e3-464c064b6c1f
+		summarizeBy: none
+		sourceColumn: union_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column aff_abbr
+		dataType: string
+		lineageTag: 3fbbda81-79c2-4674-a44d-bfc13de22a31
+		summarizeBy: none
+		sourceColumn: aff_abbr
+
+		annotation SummarizationSetBy = Automatic
+
+	column f_num
+		dataType: int64
+		formatString: 0
+		lineageTag: 7f624d1f-0928-4cd4-8c52-6d391984ef70
+		summarizeBy: none
+		sourceColumn: f_num
+
+		annotation SummarizationSetBy = Automatic
+
+	column fye
+		dataType: int64
+		formatString: 0
+		lineageTag: 98aad5a5-47f6-40fc-9420-7594cba2158f
+		summarizeBy: sum
+		sourceColumn: fye
+
+		annotation SummarizationSetBy = Automatic
+
+	column unit_name
+		dataType: string
+		lineageTag: bf57df2f-60d7-41e7-aaa1-a104e5a23c61
+		summarizeBy: none
+		sourceColumn: unit_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column est_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: a409598d-2cf9-4d08-afdc-9d525a41abd8
+		summarizeBy: none
+		sourceColumn: est_date
+
+		variation Variation
+			isDefault
+			relationship: 7bfcdbae-0db2-4057-9a2d-d4e05f8bfcbe
+			defaultHierarchy: LocalDateTable_482bb1b3-d48e-47f5-a948-e845c16bd4ef.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column term_date
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 8633a72d-7b1d-4508-aab0-28449ab7837e
+		summarizeBy: none
+		sourceColumn: term_date
+
+		variation Variation
+			isDefault
+			relationship: 3ab96ba9-b69f-4785-829c-923ca8f86792
+			defaultHierarchy: LocalDateTable_2656fde8-227b-4045-9906-d6898b829d8c.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column shortage
+		dataType: string
+		lineageTag: 94235c3c-1e3d-422e-b2c8-08283d1f982a
+		summarizeBy: none
+		sourceColumn: shortage
+
+		annotation SummarizationSetBy = Automatic
+
+	column maximum_bond
+		dataType: int64
+		formatString: 0
+		lineageTag: 1a76e6f3-ffd8-4d1b-8120-0ac47efdcc2a
+		summarizeBy: sum
+		sourceColumn: maximum_bond
+
+		annotation SummarizationSetBy = Automatic
+
+	column pd_covered_from
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 8bc829b5-e2f3-47e9-b7db-d8a8a30b7184
+		summarizeBy: none
+		sourceColumn: pd_covered_from
+
+		variation Variation
+			isDefault
+			relationship: ed6390db-875f-4a2c-a87f-0335db3894c0
+			defaultHierarchy: LocalDateTable_d92a7ed4-6015-4426-a5eb-32ba01bcb010.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column pd_covered_to
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: eea191fc-a508-4e49-acd4-a84910330d7e
+		summarizeBy: none
+		sourceColumn: pd_covered_to
+
+		variation Variation
+			isDefault
+			relationship: f5a6fde1-0d84-467b-9597-3cf983b4098f
+			defaultHierarchy: LocalDateTable_ff086473-015c-43b7-a978-7b1aa0661659.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column constitution_bylaw
+		dataType: string
+		lineageTag: db2b46f0-1ab6-42e9-8459-d5eaa71fe86e
+		summarizeBy: none
+		sourceColumn: constitution_bylaw
+
+		annotation SummarizationSetBy = Automatic
+
+	column terminate
+		dataType: string
+		lineageTag: 152b85ea-9cf7-4517-91b9-bd7eb575c271
+		summarizeBy: none
+		sourceColumn: terminate
+
+		annotation SummarizationSetBy = Automatic
+
+	column ttl_assets
+		dataType: int64
+		formatString: 0
+		lineageTag: a15b4c8c-3035-42ad-b796-f1e838956fd1
+		summarizeBy: sum
+		sourceColumn: ttl_assets
+
+		annotation SummarizationSetBy = Automatic
+
+	column subsidiary
+		dataType: string
+		lineageTag: 7ea1a459-8892-4524-b1af-bfa332f7d957
+		summarizeBy: none
+		sourceColumn: subsidiary
+
+		annotation SummarizationSetBy = Automatic
+
+	column desiq_pre
+		dataType: string
+		lineageTag: 3be68302-5dc5-4219-8c95-8719de47a431
+		summarizeBy: none
+		sourceColumn: desiq_pre
+
+		annotation SummarizationSetBy = Automatic
+
+	column desig_num
+		dataType: int64
+		formatString: 0
+		lineageTag: 35b6d6d6-2eed-4a98-b8bc-00122e4533ea
+		summarizeBy: sum
+		sourceColumn: desig_num
+
+		annotation SummarizationSetBy = Automatic
+
+	column desig_suf
+		dataType: string
+		lineageTag: 09f1f4ff-48d3-4c05-aac4-8790695686f5
+		summarizeBy: none
+		sourceColumn: desig_suf
+
+		annotation SummarizationSetBy = Automatic
+
+	column desig_name
+		dataType: string
+		lineageTag: c0d4e2d2-f297-4350-90df-f7ac9824578a
+		summarizeBy: none
+		sourceColumn: desig_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column ttl_liabilities
+		dataType: int64
+		formatString: 0
+		lineageTag: 5f46704f-4b62-4b0b-b997-f602c7a0209a
+		summarizeBy: sum
+		sourceColumn: ttl_liabilities
+
+		annotation SummarizationSetBy = Automatic
+
+	column ttl_receipts
+		dataType: int64
+		formatString: 0
+		lineageTag: b0d94051-de1a-4d2f-97f2-ad714608b98d
+		summarizeBy: sum
+		sourceColumn: ttl_receipts
+
+		annotation SummarizationSetBy = Automatic
+
+	column ttl_disbursements
+		dataType: int64
+		formatString: 0
+		lineageTag: 49da2913-8344-4c21-82e2-667de7bced47
+		summarizeBy: sum
+		sourceColumn: ttl_disbursements
+
+		annotation SummarizationSetBy = Automatic
+
+	column members
+		dataType: int64
+		formatString: 0
+		lineageTag: 59d104cf-1100-410f-a51e-d439521371e7
+		summarizeBy: sum
+		sourceColumn: members
+
+		annotation SummarizationSetBy = Automatic
+
+	column register_date
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: d78de074-b094-489e-8d6f-9e4f199ca94d
+		summarizeBy: none
+		sourceColumn: register_date
+
+		variation Variation
+			isDefault
+			relationship: 0e914844-58a9-4f26-9597-1c184f4ce0b8
+			defaultHierarchy: LocalDateTable_e5776804-979a-41c7-b671-8f98f7c1ba6c.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+	column amended
+		dataType: string
+		lineageTag: ffb188ae-8055-4bc1-8db0-75e3059c6a33
+		summarizeBy: none
+		sourceColumn: amended
+
+		annotation SummarizationSetBy = Automatic
+
+	column hardship
+		dataType: string
+		lineageTag: 96bced53-07de-4e2f-ba8f-baa1a9adcd69
+		summarizeBy: none
+		sourceColumn: hardship
+
+		annotation SummarizationSetBy = Automatic
+
+	column has_trust
+		dataType: string
+		lineageTag: dd58d282-8951-46f1-ad18-18fad3228345
+		summarizeBy: none
+		sourceColumn: has_trust
+
+		annotation SummarizationSetBy = Automatic
+
+	column pac_funds
+		dataType: string
+		lineageTag: 7da50577-e449-4335-bae7-24de5bdccb3c
+		summarizeBy: none
+		sourceColumn: pac_funds
+
+		annotation SummarizationSetBy = Automatic
+
+	column outside_audit
+		dataType: string
+		lineageTag: fd17a3c2-1353-4424-b854-aa77a484e258
+		summarizeBy: none
+		sourceColumn: outside_audit
+
+		annotation SummarizationSetBy = Automatic
+
+	column has_property_change
+		dataType: string
+		lineageTag: d677d802-ab55-4222-8310-d66b59f200ab
+		summarizeBy: none
+		sourceColumn: has_property_change
+
+		annotation SummarizationSetBy = Automatic
+
+	column assets_pledged
+		dataType: string
+		lineageTag: d594887d-89b3-422c-9e4b-fc0f3f81f763
+		summarizeBy: none
+		sourceColumn: assets_pledged
+
+		annotation SummarizationSetBy = Automatic
+
+	column contingent
+		dataType: string
+		lineageTag: d82d92ee-b27c-4c0f-ab62-d15e35692e29
+		summarizeBy: none
+		sourceColumn: contingent
+
+		annotation SummarizationSetBy = Automatic
+
+	column next_election
+		dataType: string
+		lineageTag: 857a8e85-35bf-4f50-8bf2-b0b995e62674
+		summarizeBy: none
+		sourceColumn: next_election
+
+		annotation SummarizationSetBy = Automatic
+
+	column has_liquidated_liabilities
+		dataType: string
+		lineageTag: 67f75174-6af5-41d8-8be4-f2b62c482c74
+		summarizeBy: none
+		sourceColumn: has_liquidated_liabilities
+
+		annotation SummarizationSetBy = Automatic
+
+	column has_extended_loan_credit
+		dataType: string
+		lineageTag: e0065047-76ee-433b-83e4-313340a9990a
+		summarizeBy: none
+		sourceColumn: has_extended_loan_credit
+
+		annotation SummarizationSetBy = Automatic
+
+	column has_liquidated_receivables
+		dataType: string
+		lineageTag: cd0e6b2e-1919-4303-88ba-30aeecfeee6e
+		summarizeBy: none
+		sourceColumn: has_liquidated_receivables
+
+		annotation SummarizationSetBy = Automatic
+
+	column has_subsidiary
+		dataType: string
+		lineageTag: 8cd15a6a-02ad-41f5-8d9b-69ed2c12d776
+		summarizeBy: none
+		sourceColumn: has_subsidiary
+
+		annotation SummarizationSetBy = Automatic
+
+	column num_attachments
+		dataType: int64
+		formatString: 0
+		lineageTag: 338f8a86-9c16-4d76-a6e2-44ab48199005
+		summarizeBy: sum
+		sourceColumn: num_attachments
+
+		annotation SummarizationSetBy = Automatic
+
+	column rpt_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 2fb42f1a-b09f-4bf8-b6fe-24cd01bd816a
+		summarizeBy: none
+		sourceColumn: rpt_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column yr_covered
+		dataType: int64
+		formatString: 0
+		lineageTag: 6c319eb7-56be-45b9-9ba7-5f2b882ab60e
+		summarizeBy: sum
+		sourceColumn: yr_covered
+
+		annotation SummarizationSetBy = Automatic
+
+	column amendment
+		dataType: int64
+		formatString: 0
+		lineageTag: 51badde3-1783-49fb-99b4-d8b495205070
+		summarizeBy: sum
+		sourceColumn: amendment
+
+		annotation SummarizationSetBy = Automatic
+
+	column receive_date
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 49d60e6a-12fe-4d17-b90e-c40b532f8f8f
+		summarizeBy: none
+		sourceColumn: receive_date
+
+		variation Variation
+			isDefault
+			relationship: 50bf1c1d-ba33-4d35-a099-b2f59d4e5b59
+			defaultHierarchy: LocalDateTable_cfd7b63c-2153-4ebb-9db1-97295854a0fa.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+	column adr_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 987903c0-bd44-4e70-aad8-c19a9109cc78
+		summarizeBy: sum
+		sourceColumn: adr_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column address_type
+		dataType: int64
+		formatString: 0
+		lineageTag: 9a31eb26-dd70-455a-8f1d-51936bbb6cf8
+		summarizeBy: sum
+		sourceColumn: address_type
+
+		annotation SummarizationSetBy = Automatic
+
+	column mail_firstname
+		dataType: string
+		lineageTag: 91a51585-a3a8-421f-928b-61de73fa5bb9
+		summarizeBy: none
+		sourceColumn: mail_firstname
+
+		annotation SummarizationSetBy = Automatic
+
+	column mail_lastname
+		dataType: string
+		lineageTag: 51af2343-75da-417a-9cc7-1fde2eb046b4
+		summarizeBy: none
+		sourceColumn: mail_lastname
+
+		annotation SummarizationSetBy = Automatic
+
+	column build_num
+		dataType: string
+		lineageTag: a900c721-ee21-4cb3-8288-6d4c772bf43a
+		summarizeBy: none
+		sourceColumn: build_num
+
+		annotation SummarizationSetBy = Automatic
+
+	column street_adr
+		dataType: string
+		lineageTag: c972ac2a-4c37-4352-bdac-7eae9ace3be9
+		summarizeBy: none
+		sourceColumn: street_adr
+
+		annotation SummarizationSetBy = Automatic
+
+	column city
+		dataType: string
+		lineageTag: a7920fcb-eced-4b61-b477-ec987cb37736
+		summarizeBy: none
+		sourceColumn: city
+
+		annotation SummarizationSetBy = Automatic
+
+	column state
+		dataType: string
+		lineageTag: d37c13e7-27e5-4b17-b4fd-cb03a744347c
+		summarizeBy: none
+		sourceColumn: state
+
+		annotation SummarizationSetBy = Automatic
+
+	column zip
+		dataType: string
+		lineageTag: ab056363-ad89-4c81-a1bd-fa384b2cbc10
+		summarizeBy: none
+		sourceColumn: zip
+
+		annotation SummarizationSetBy = Automatic
+
+	column voice
+		dataType: string
+		lineageTag: bc26476e-6b0c-42eb-9e84-043ef616576d
+		summarizeBy: none
+		sourceColumn: voice
+
+		annotation SummarizationSetBy = Automatic
+
+	column mod_date
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 07befd8b-cdb6-4127-a047-f16de7bcfe62
+		summarizeBy: none
+		sourceColumn: mod_date
+
+		variation Variation
+			isDefault
+			relationship: 29806e50-6b0a-4808-a3e8-1193125de462
+			defaultHierarchy: LocalDateTable_58161d46-631d-46fe-9180-a641edda19cd.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+	column mod_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 527f6d79-cce7-4aaa-9edd-76eb9448bede
+		summarizeBy: sum
+		sourceColumn: mod_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column record_kept
+		dataType: string
+		lineageTag: 13e4bae5-6ced-44f5-8717-7aa8fc0bfdb5
+		summarizeBy: none
+		sourceColumn: record_kept
+
+		annotation SummarizationSetBy = Automatic
+
+	column form_type
+		dataType: string
+		lineageTag: 1c978de4-71d7-410b-8ff2-be46f5610454
+		summarizeBy: none
+		sourceColumn: form_type
+
+		annotation SummarizationSetBy = Automatic
+
+	partition lm_data = m
+		mode: import
+		source =
+				let
+				    Source = Folder.Files("D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet"),
+				    #"Filtered Rows" = Table.SelectRows(Source, each ([Extension] = ".parquet")),
+				    #"D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet\_lm_data parquet" = #"Filtered Rows"{[#"Folder Path"="D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet\",Name="lm_data.parquet"]}[Content],
+				    #"Imported Parquet" = Parquet.Document(#"D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet\_lm_data parquet")
+				in
+				    #"Imported Parquet"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

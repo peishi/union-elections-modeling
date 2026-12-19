@@ -1,0 +1,12 @@
+expression 'union_elections_db_parquet (2)' =
+		let
+		    Source = Folder.Files("D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet"),
+		    #"Filtered Rows" = Table.SelectRows(Source, each ([Extension] = ".parquet"))
+		in
+		    #"Filtered Rows"
+	lineageTag: 5e3580f9-7e14-4247-b8cd-24af66947949
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

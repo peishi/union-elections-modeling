@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "union elections modeling"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "362d2540-d386-41e6-bb81-42d9992032d0"
+  }
+}

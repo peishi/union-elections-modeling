@@ -1,0 +1,135 @@
+relationship 216b9563-f495-4fdc-abe1-3bc09c69015d
+	joinOnDateBehavior: datePartOnly
+	fromColumn: election.date
+	toColumn: LocalDateTable_f5f8fbc4-cc5f-488b-b0b7-8b01993820c4.Date
+
+relationship 3a4c7a40-297e-4622-8d7a-475ab02e6667
+	joinOnDateBehavior: datePartOnly
+	fromColumn: election.created_at
+	toColumn: LocalDateTable_83a4a7b1-f051-40e0-8fb5-95cc3e4db56e.Date
+
+relationship a6c65144-803f-449b-90b6-bc46c39273dc
+	joinOnDateBehavior: datePartOnly
+	fromColumn: election_result.created_at
+	toColumn: LocalDateTable_cf09e93f-c02e-40e1-80fa-f1b98b241a5f.Date
+
+relationship 285b3976-05e5-4491-9ec1-9bcb2e4d141b
+	joinOnDateBehavior: datePartOnly
+	fromColumn: filings.date_filed
+	toColumn: LocalDateTable_d52488b4-eacc-461e-b60b-be775a79ff43.Date
+
+relationship 497d0d04-8d63-4c54-b0b3-ae0d17bb906f
+	joinOnDateBehavior: datePartOnly
+	fromColumn: filings.date_closed
+	toColumn: LocalDateTable_ca1e804a-d073-4e5a-aeb1-a4c5e4aa2c7c.Date
+
+relationship 79f9d406-1f05-4084-9f21-5a34a51f270a
+	joinOnDateBehavior: datePartOnly
+	fromColumn: filings.created_at
+	toColumn: LocalDateTable_3dc36abd-0bdb-4409-95c6-a2c5bebc91f7.Date
+
+relationship 719e68fe-ee5a-48c0-97b6-909f4e454bce
+	joinOnDateBehavior: datePartOnly
+	fromColumn: filings.updated_at
+	toColumn: LocalDateTable_86ba473c-0770-477b-98e7-a42ac0cb5f0e.Date
+
+relationship 8a5461c2-e2d4-4c9c-a70b-e82de3cce6fa
+	joinOnDateBehavior: datePartOnly
+	fromColumn: filings.last_checked_at
+	toColumn: LocalDateTable_af628111-c169-40d6-81c0-914aebefdc8e.Date
+
+relationship dc8362cc-56b6-40b1-b280-61afe0841713
+	joinOnDateBehavior: datePartOnly
+	fromColumn: llm_naics_labels.created_at
+	toColumn: LocalDateTable_e68e5bf8-d538-4a00-8edf-1c4284f3a977.Date
+
+relationship 35a27c39-2fc0-4c76-9a53-996f0d05c3e4
+	joinOnDateBehavior: datePartOnly
+	fromColumn: llm_naics_labels.updated_at
+	toColumn: LocalDateTable_f3b91b62-7405-4f81-b2db-fbbfbb0d3bc3.Date
+
+relationship 7bfcdbae-0db2-4057-9a2d-d4e05f8bfcbe
+	joinOnDateBehavior: datePartOnly
+	fromColumn: lm_data.est_date
+	toColumn: LocalDateTable_482bb1b3-d48e-47f5-a948-e845c16bd4ef.Date
+
+relationship 3ab96ba9-b69f-4785-829c-923ca8f86792
+	joinOnDateBehavior: datePartOnly
+	fromColumn: lm_data.term_date
+	toColumn: LocalDateTable_2656fde8-227b-4045-9906-d6898b829d8c.Date
+
+relationship ed6390db-875f-4a2c-a87f-0335db3894c0
+	joinOnDateBehavior: datePartOnly
+	fromColumn: lm_data.pd_covered_from
+	toColumn: LocalDateTable_d92a7ed4-6015-4426-a5eb-32ba01bcb010.Date
+
+relationship f5a6fde1-0d84-467b-9597-3cf983b4098f
+	joinOnDateBehavior: datePartOnly
+	fromColumn: lm_data.pd_covered_to
+	toColumn: LocalDateTable_ff086473-015c-43b7-a978-7b1aa0661659.Date
+
+relationship 0e914844-58a9-4f26-9597-1c184f4ce0b8
+	joinOnDateBehavior: datePartOnly
+	fromColumn: lm_data.register_date
+	toColumn: LocalDateTable_e5776804-979a-41c7-b671-8f98f7c1ba6c.Date
+
+relationship 50bf1c1d-ba33-4d35-a099-b2f59d4e5b59
+	joinOnDateBehavior: datePartOnly
+	fromColumn: lm_data.receive_date
+	toColumn: LocalDateTable_cfd7b63c-2153-4ebb-9db1-97295854a0fa.Date
+
+relationship 29806e50-6b0a-4808-a3e8-1193125de462
+	joinOnDateBehavior: datePartOnly
+	fromColumn: lm_data.mod_date
+	toColumn: LocalDateTable_58161d46-631d-46fe-9180-a641edda19cd.Date
+
+relationship f8b562c4-7765-4f6c-b3c6-d1498a719b9e
+	joinOnDateBehavior: datePartOnly
+	fromColumn: participant.created_at
+	toColumn: LocalDateTable_6c8910c3-855a-4658-91b2-015cdea91cbf.Date
+
+relationship f33907bd-dbcf-4e24-af20-f9fc2733b17c
+	joinOnDateBehavior: datePartOnly
+	fromColumn: tally.created_at
+	toColumn: LocalDateTable_4eb94a69-93a2-4ce6-9d8a-77330c8b32aa.Date
+
+relationship AutoDetected_f4332849-5d46-44a7-9fba-aa649f60dbc5
+	crossFilteringBehavior: bothDirections
+	fromCardinality: one
+	fromColumn: ar_disbursements_total.rpt_id
+	toColumn: lm_data.rpt_id
+
+relationship AutoDetected_e8ec8473-5e68-4337-8683-f88e9b182c21
+	crossFilteringBehavior: bothDirections
+	fromCardinality: one
+	fromColumn: election_result.election_id
+	toColumn: election.election_id
+
+relationship AutoDetected_6e8e2062-374e-40a4-a1b0-bc68f7add910
+	fromColumn: llm_naics_labels.election_id
+	toColumn: election.election_id
+
+relationship AutoDetected_c7d3e1ee-5b9a-48bd-831e-ae956e35bc0c
+	fromColumn: tally.election_id
+	toColumn: election.election_id
+
+relationship AutoDetected_b3516182-fdc7-4639-9016-f11f4860a502
+	fromColumn: election.case_number
+	toColumn: filings.case_number
+
+relationship AutoDetected_c60e70d4-124f-4e42-ae37-639653dd8fed
+	fromColumn: participant.case_number
+	toColumn: filings.case_number
+
+relationship 7b635ad2-d2e1-05b0-aec3-f526e6d3a073
+	crossFilteringBehavior: bothDirections
+	toCardinality: many
+	fromColumn: lm_data.f_num
+	toColumn: union_names_crosswalk.pred_f_num
+
+relationship 5534c4ee-27b0-9b98-e8ee-c3f5393ad9f1
+	crossFilteringBehavior: bothDirections
+	toCardinality: many
+	fromColumn: participant.participant
+	toColumn: union_names_crosswalk.union_name
+

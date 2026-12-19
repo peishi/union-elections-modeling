@@ -1,0 +1,190 @@
+table llm_naics_labels
+	lineageTag: c4b8a832-ac2a-4c62-a1e0-4f1debd736b5
+
+	column employer_name
+		dataType: string
+		lineageTag: 59dfe6a4-dc6a-43c0-b3e4-2c62ecc2073a
+		summarizeBy: none
+		sourceColumn: employer_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column naics_2
+		dataType: string
+		lineageTag: 9ad56f60-3f7c-43a1-9996-1e241acee72a
+		summarizeBy: none
+		sourceColumn: naics_2
+
+		annotation SummarizationSetBy = Automatic
+
+	column naics_3
+		dataType: string
+		lineageTag: 2225bf1f-24ef-4779-8174-29903a37822b
+		summarizeBy: none
+		sourceColumn: naics_3
+
+		annotation SummarizationSetBy = Automatic
+
+	column rationale
+		dataType: string
+		lineageTag: bbbb1e38-0a1f-44fd-b243-16a595632704
+		summarizeBy: none
+		sourceColumn: rationale
+
+		annotation SummarizationSetBy = Automatic
+
+	column query_text
+		dataType: string
+		lineageTag: 2f2c06fc-5b11-448d-ac9c-11ff0822a543
+		summarizeBy: none
+		sourceColumn: query_text
+
+		annotation SummarizationSetBy = Automatic
+
+	column raw_response
+		dataType: string
+		lineageTag: 0a3abc1e-9f0e-422e-9257-bc6a25a270b5
+		summarizeBy: none
+		sourceColumn: raw_response
+
+		annotation SummarizationSetBy = Automatic
+
+	column model
+		dataType: string
+		lineageTag: 6bba32eb-4c18-490e-973e-37a6bde99cf7
+		summarizeBy: none
+		sourceColumn: model
+
+		annotation SummarizationSetBy = Automatic
+
+	column prompt_tokens
+		dataType: int64
+		formatString: 0
+		lineageTag: 4fc494ed-a4ec-4180-a0ea-d4b34ebce416
+		summarizeBy: sum
+		sourceColumn: prompt_tokens
+
+		annotation SummarizationSetBy = Automatic
+
+	column completion_tokens
+		dataType: int64
+		formatString: 0
+		lineageTag: 47e0bf00-8897-4467-b231-9c82c84557dd
+		summarizeBy: sum
+		sourceColumn: completion_tokens
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_tokens
+		dataType: int64
+		formatString: 0
+		lineageTag: fd07e9fb-10ba-4718-bcf8-53f7b2f074c2
+		summarizeBy: sum
+		sourceColumn: total_tokens
+
+		annotation SummarizationSetBy = Automatic
+
+	column created_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 75779698-0d3e-446d-9389-8490a1e10ee5
+		summarizeBy: none
+		sourceColumn: created_at
+
+		variation Variation
+			isDefault
+			relationship: dc8362cc-56b6-40b1-b280-61afe0841713
+			defaultHierarchy: LocalDateTable_e68e5bf8-d538-4a00-8edf-1c4284f3a977.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+	column updated_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: d06d8c82-a779-4404-86b1-2cca6ee92280
+		summarizeBy: none
+		sourceColumn: updated_at
+
+		variation Variation
+			isDefault
+			relationship: 35a27c39-2fc0-4c76-9a53-996f0d05c3e4
+			defaultHierarchy: LocalDateTable_f3b91b62-7405-4f81-b2db-fbbfbb0d3bc3.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+	column election_id
+		dataType: int64
+		formatString: 0
+		lineageTag: c206618a-69db-4387-8d56-c23b66392f6d
+		summarizeBy: none
+		sourceColumn: election_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column voting_unit_id
+		dataType: int64
+		formatString: 0
+		lineageTag: b7804c41-7e4c-47b4-b3df-4162ed84a06c
+		summarizeBy: sum
+		sourceColumn: voting_unit_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column unit_description
+		dataType: string
+		lineageTag: b71bdfdb-8c78-45b6-b3d6-e702cc994571
+		summarizeBy: none
+		sourceColumn: unit_description
+
+		annotation SummarizationSetBy = Automatic
+
+	column description_source
+		dataType: string
+		lineageTag: c21c6d86-b5b9-480f-920c-d086c103f9ff
+		summarizeBy: none
+		sourceColumn: description_source
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'naics_2_top.code'
+		dataType: string
+		lineageTag: 244a5d0a-5358-422d-a5c6-66cb6ec078ff
+		summarizeBy: none
+		sourceColumn: naics_2_top.code
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'naics_2_top.title'
+		dataType: string
+		lineageTag: 7aea9d5b-95d1-4131-830b-e9fe35a8a46b
+		summarizeBy: none
+		sourceColumn: naics_2_top.title
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'naics_2_top.probability'
+		dataType: string
+		lineageTag: b95b8393-ac75-471e-a558-afb9bd3a59ef
+		summarizeBy: none
+		sourceColumn: naics_2_top.probability
+
+		annotation SummarizationSetBy = Automatic
+
+	partition llm_naics_labels = m
+		mode: import
+		source =
+				let
+				    Source = Folder.Files("D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet"),
+				    #"Filtered Rows" = Table.SelectRows(Source, each ([Extension] = ".parquet")),
+				    #"D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet\_llm_naics_labels parquet" = #"Filtered Rows"{[#"Folder Path"="D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet\",Name="llm_naics_labels.parquet"]}[Content],
+				    #"Imported Parquet" = Parquet.Document(#"D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet\_llm_naics_labels parquet"),
+				    #"Parsed JSON" = Table.TransformColumns(#"Imported Parquet",{{"naics_2", Json.Document}}),
+				    #"Added Custom" = Table.AddColumn(#"Parsed JSON", "naics_2_top", each List.Max([naics_2], null, each [probability])),
+				    #"Expanded naics_2_top" = Table.ExpandRecordColumn(#"Added Custom", "naics_2_top", {"code", "title", "probability"}, {"naics_2_top.code", "naics_2_top.title", "naics_2_top.probability"})
+				in
+				    #"Expanded naics_2_top"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

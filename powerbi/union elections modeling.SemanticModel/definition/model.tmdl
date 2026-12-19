@@ -1,0 +1,48 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-US
+	valueFilterBehavior: independent
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_QueryOrder = ["union_elections_db_parquet (2)","ar_disbursements_total","election","election_result","filings","llm_naics_labels","lm_data","participant","tally","union_names_crosswalk","_Measures"]
+
+annotation PBI_ProTooling = ["DaxQueryView_Desktop","DevMode"]
+
+ref table ar_disbursements_total
+ref table election
+ref table DateTableTemplate_cc260274-24d7-44b2-af88-235da17c22b7
+ref table LocalDateTable_f5f8fbc4-cc5f-488b-b0b7-8b01993820c4
+ref table LocalDateTable_83a4a7b1-f051-40e0-8fb5-95cc3e4db56e
+ref table election_result
+ref table LocalDateTable_cf09e93f-c02e-40e1-80fa-f1b98b241a5f
+ref table filings
+ref table LocalDateTable_d52488b4-eacc-461e-b60b-be775a79ff43
+ref table LocalDateTable_ca1e804a-d073-4e5a-aeb1-a4c5e4aa2c7c
+ref table LocalDateTable_3dc36abd-0bdb-4409-95c6-a2c5bebc91f7
+ref table LocalDateTable_86ba473c-0770-477b-98e7-a42ac0cb5f0e
+ref table LocalDateTable_af628111-c169-40d6-81c0-914aebefdc8e
+ref table llm_naics_labels
+ref table LocalDateTable_e68e5bf8-d538-4a00-8edf-1c4284f3a977
+ref table LocalDateTable_f3b91b62-7405-4f81-b2db-fbbfbb0d3bc3
+ref table lm_data
+ref table LocalDateTable_482bb1b3-d48e-47f5-a948-e845c16bd4ef
+ref table LocalDateTable_2656fde8-227b-4045-9906-d6898b829d8c
+ref table LocalDateTable_d92a7ed4-6015-4426-a5eb-32ba01bcb010
+ref table LocalDateTable_ff086473-015c-43b7-a978-7b1aa0661659
+ref table LocalDateTable_e5776804-979a-41c7-b671-8f98f7c1ba6c
+ref table LocalDateTable_cfd7b63c-2153-4ebb-9db1-97295854a0fa
+ref table LocalDateTable_58161d46-631d-46fe-9180-a641edda19cd
+ref table participant
+ref table LocalDateTable_6c8910c3-855a-4658-91b2-015cdea91cbf
+ref table tally
+ref table LocalDateTable_4eb94a69-93a2-4ce6-9d8a-77330c8b32aa
+ref table union_names_crosswalk
+ref table _Measures
+
+ref cultureInfo en-US
+

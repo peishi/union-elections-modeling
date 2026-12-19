@@ -1,0 +1,92 @@
+table _Measures
+	lineageTag: 7b1a129c-d16b-4b78-a886-8d614fd92f28
+
+	measure 'Votes For' =
+			
+			CALCULATE ( SUM ( tally[votes] ), tally[option] <> "No union" )
+		formatString: 0
+		lineageTag: f5f0691b-9532-4e17-b4dc-73dca4cd60cc
+
+	measure 'Votes Against' =
+			
+			CALCULATE ( SUM ( tally[votes] ), tally[option] = "No union" )
+		formatString: 0
+		lineageTag: 4083dc4d-bc93-46a7-ba15-99f00c18296d
+
+	measure 'Net Vote Margin' =
+			
+			DIVIDE (
+			    [Votes For] - [Votes Against],
+			    [Votes For] + [Votes Against]
+			)
+		lineageTag: 66fae094-198e-47fe-9e03-528d02045e8b
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Avg Net Vote Margin' = ```
+			
+			CALCULATE (
+			    AVERAGEX ( VALUES ( election[election_id] ), [Net Vote Margin] ),
+			    CROSSFILTER ( filings[case_number], participant[case_number], BOTH ),
+			    election[closest_to_filing_close] = TRUE (),
+			    participant[subtype] = "Union"
+			)
+			
+			```
+		lineageTag: 2bfb5368-4054-4bb2-8520-aff49607516c
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Elections Count' =
+			
+			CALCULATE (
+			    DISTINCTCOUNT ( election[election_id] ),
+			    CROSSFILTER ( filings[case_number], participant[case_number], BOTH ),
+			    election[closest_to_filing_close] = TRUE (),
+			    participant[subtype] = "Union"
+			)
+		formatString: 0
+		lineageTag: 9fbab3ce-97d7-48ae-91b8-afc833b6c0b8
+
+	measure 'Election Success' =
+			
+			VAR F = [Votes For]
+			VAR A = [Votes Against]
+			RETURN
+			    IF ( ISBLANK ( F ) && ISBLANK ( A ), BLANK (), IF ( F > A, 1, 0 ) )
+		formatString: 0
+		lineageTag: b95c62a4-b872-44ea-9d1b-3c342b224ff7
+
+	measure 'Avg Election Success Rate' =
+			
+			CALCULATE (
+			    AVERAGEX ( VALUES ( election[election_id] ), [Election Success] ),
+			    CROSSFILTER ( filings[case_number], participant[case_number], BOTH ),
+			    election[closest_to_filing_close] = TRUE (),
+			    participant[subtype] = "Union"
+			)
+		lineageTag: 4af5da86-a955-4338-8e7e-4569b20e4473
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Elections by Industry' =
+			
+			CALCULATE (
+			    DISTINCTCOUNT ( llm_naics_labels[election_id] ),
+			    election[closest_to_filing_close] = TRUE ()
+			)
+		formatString: 0
+		lineageTag: e6f202b0-cf66-4b8b-b972-6213bfad054d
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				    Source = Table.FromRows(Json.Document(Binary.Decompress(Binary.FromText("i44FAA==", BinaryEncoding.Base64), Compression.Deflate)), let _t = ((type nullable text) meta [Serialized.Text = true]) in type table [Column1 = _t]),
+				    #"Changed Type" = Table.TransformColumnTypes(Source,{{"Column1", type text}}),
+				    #"Removed Columns" = Table.RemoveColumns(#"Changed Type",{"Column1"})
+				in
+				    #"Removed Columns"
+
+	annotation PBI_ResultType = Table
+

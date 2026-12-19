@@ -1,0 +1,92 @@
+table election_result
+	lineageTag: cb447635-122d-413e-ab1a-75feffbbe547
+
+	column election_id
+		dataType: int64
+		formatString: 0
+		lineageTag: 4783f0e1-962e-469b-ab39-d54fbe709af1
+		summarizeBy: none
+		sourceColumn: election_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column total_ballots_counted
+		dataType: int64
+		formatString: 0
+		lineageTag: 13f5cd85-5118-4fca-a3e2-91889795e77b
+		summarizeBy: sum
+		sourceColumn: total_ballots_counted
+
+		annotation SummarizationSetBy = Automatic
+
+	column void_ballots
+		dataType: int64
+		formatString: 0
+		lineageTag: cb9b7031-713e-4422-aa99-aed3759adb44
+		summarizeBy: sum
+		sourceColumn: void_ballots
+
+		annotation SummarizationSetBy = Automatic
+
+	column challenged_ballots
+		dataType: int64
+		formatString: 0
+		lineageTag: edaa84fa-3af7-44f0-8e16-2b601a14dbba
+		summarizeBy: sum
+		sourceColumn: challenged_ballots
+
+		annotation SummarizationSetBy = Automatic
+
+	column challenges_are_determinative
+		dataType: string
+		lineageTag: bced5bdf-8350-49bf-ad02-be9056f4e65e
+		summarizeBy: none
+		sourceColumn: challenges_are_determinative
+
+		annotation SummarizationSetBy = Automatic
+
+	column runoff_required
+		dataType: string
+		lineageTag: 8ecc5d37-b993-4e9b-b39e-2f08f80503e2
+		summarizeBy: none
+		sourceColumn: runoff_required
+
+		annotation SummarizationSetBy = Automatic
+
+	column union_to_certify
+		dataType: string
+		lineageTag: 972829f0-48ae-4029-9160-52a25b66f987
+		summarizeBy: none
+		sourceColumn: union_to_certify
+
+		annotation SummarizationSetBy = Automatic
+
+	column created_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: e564032b-95dc-44a1-ab53-5890603f82d9
+		summarizeBy: none
+		sourceColumn: created_at
+
+		variation Variation
+			isDefault
+			relationship: a6c65144-803f-449b-90b6-bc46c39273dc
+			defaultHierarchy: LocalDateTable_cf09e93f-c02e-40e1-80fa-f1b98b241a5f.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+	partition election_result = m
+		mode: import
+		source =
+				let
+				    Source = Folder.Files("D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet"),
+				    #"Filtered Rows" = Table.SelectRows(Source, each ([Extension] = ".parquet")),
+				    #"D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet\_election_result parquet" = #"Filtered Rows"{[#"Folder Path"="D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet\",Name="election_result.parquet"]}[Content],
+				    #"Imported Parquet" = Parquet.Document(#"D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet\_election_result parquet")
+				in
+				    #"Imported Parquet"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

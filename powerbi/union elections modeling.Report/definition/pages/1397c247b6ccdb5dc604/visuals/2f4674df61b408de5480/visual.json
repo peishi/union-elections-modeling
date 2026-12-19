@@ -1,0 +1,109 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.16.0/schema.json",
+  "name": "2f4674df61b408de5480",
+  "position": {
+    "x": 1058,
+    "y": 44,
+    "z": 2,
+    "height": 366,
+    "width": 348,
+    "tabOrder": 2
+  },
+  "visual": {
+    "visualType": "clusteredColumnChart",
+    "query": {
+      "queryState": {
+        "Category": {
+          "projections": [
+            {
+              "field": {
+                "Column": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "filings"
+                    }
+                  },
+                  "Property": "case_type"
+                }
+              },
+              "queryRef": "filings.case_type",
+              "nativeQueryRef": "NLRB case type",
+              "active": true,
+              "displayName": "NLRB case type"
+            }
+          ]
+        },
+        "Y": {
+          "projections": [
+            {
+              "field": {
+                "Measure": {
+                  "Expression": {
+                    "SourceRef": {
+                      "Entity": "_Measures"
+                    }
+                  },
+                  "Property": "Avg Election Success Rate"
+                }
+              },
+              "queryRef": "_Measures.Avg Election Success Rate",
+              "nativeQueryRef": "Election Success Rate",
+              "displayName": "Election Success Rate"
+            }
+          ]
+        }
+      },
+      "sortDefinition": {
+        "sort": [
+          {
+            "field": {
+              "Measure": {
+                "Expression": {
+                  "SourceRef": {
+                    "Entity": "_Measures"
+                  }
+                },
+                "Property": "Avg Election Success Rate"
+              }
+            },
+            "direction": "Descending"
+          }
+        ],
+        "isDefaultSort": true
+      }
+    },
+    "drillFilterOtherVisuals": true
+  },
+  "filterConfig": {
+    "filters": [
+      {
+        "name": "1f423ebc45cdd74abc0b",
+        "field": {
+          "Column": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "filings"
+              }
+            },
+            "Property": "case_type"
+          }
+        },
+        "type": "Categorical"
+      },
+      {
+        "name": "c919cd316470c504b10c",
+        "field": {
+          "Measure": {
+            "Expression": {
+              "SourceRef": {
+                "Entity": "_Measures"
+              }
+            },
+            "Property": "Avg Election Success Rate"
+          }
+        },
+        "type": "Advanced"
+      }
+    ]
+  }
+}

@@ -1,0 +1,226 @@
+table filings
+	lineageTag: 9445e50e-8955-4abf-9914-fc7f2c9c4b33
+
+	column case_number
+		dataType: string
+		lineageTag: 848a356b-1dbf-4a21-9b2f-c3288f766556
+		summarizeBy: none
+		sourceColumn: case_number
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column name
+		dataType: string
+		lineageTag: 1e927885-3a13-442c-8062-c0d598faf435
+		summarizeBy: none
+		sourceColumn: name
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column case_type
+		dataType: string
+		lineageTag: 485aa05f-aa15-4e84-aacb-1bc9ce039d2d
+		summarizeBy: none
+		sourceColumn: case_type
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column url
+		dataType: string
+		lineageTag: 7444ab89-da0e-4032-8c1f-1e56b5253b25
+		summarizeBy: none
+		sourceColumn: url
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column city
+		dataType: string
+		lineageTag: d4e609ca-4281-40ca-affe-5fb459231a86
+		summarizeBy: none
+		sourceColumn: city
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column state
+		dataType: string
+		lineageTag: 689b6244-5c1d-4ab5-9957-4834ed7fd6c0
+		summarizeBy: none
+		sourceColumn: state
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_filed
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: de363d27-b124-4600-86aa-41af1b87fcff
+		summarizeBy: none
+		sourceColumn: date_filed
+
+		variation Variation
+			isDefault
+			relationship: 285b3976-05e5-4491-9ec1-9bcb2e4d141b
+			defaultHierarchy: LocalDateTable_d52488b4-eacc-461e-b60b-be775a79ff43.'Date Hierarchy'
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column region_assigned
+		dataType: string
+		lineageTag: 2d086e38-0ea4-4ebd-83bd-9b3790b6555c
+		summarizeBy: none
+		sourceColumn: region_assigned
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column status
+		dataType: string
+		lineageTag: 873b5896-34f7-4efc-a7c5-947dc541d1a0
+		summarizeBy: none
+		sourceColumn: status
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column date_closed
+		dataType: dateTime
+		formatString: Long Date
+		lineageTag: 07571cf2-302a-426a-9855-27a60cb14f4c
+		summarizeBy: none
+		sourceColumn: date_closed
+
+		variation Variation
+			isDefault
+			relationship: 497d0d04-8d63-4c54-b0b3-ae0d17bb906f
+			defaultHierarchy: LocalDateTable_ca1e804a-d073-4e5a-aeb1-a4c5e4aa2c7c.'Date Hierarchy'
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation UnderlyingDateTimeDataType = Date
+
+	column reason_closed
+		dataType: string
+		lineageTag: 7263f44a-506c-4fc8-83d6-538e668cf315
+		summarizeBy: none
+		sourceColumn: reason_closed
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column number_of_eligible_voters
+		dataType: int64
+		formatString: 0
+		lineageTag: d66deedf-6629-4542-b99f-5deb2cb29936
+		summarizeBy: sum
+		sourceColumn: number_of_eligible_voters
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column number_of_voters_on_petition_or_charge
+		dataType: int64
+		formatString: 0
+		lineageTag: a40ad89d-ca8b-4f27-9d76-2d26e0409fc4
+		summarizeBy: sum
+		sourceColumn: number_of_voters_on_petition_or_charge
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column certified_representative
+		dataType: string
+		lineageTag: c8e5232f-91e3-42d3-a919-0390d29754ad
+		summarizeBy: none
+		sourceColumn: certified_representative
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column created_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 8f2896e1-b2d6-4aeb-9643-fbd93c456c27
+		summarizeBy: none
+		sourceColumn: created_at
+
+		variation Variation
+			isDefault
+			relationship: 79f9d406-1f05-4084-9f21-5a34a51f270a
+			defaultHierarchy: LocalDateTable_3dc36abd-0bdb-4409-95c6-a2c5bebc91f7.'Date Hierarchy'
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column updated_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 6ffce3e9-7cee-479f-8d37-3a9b3930bf9b
+		summarizeBy: none
+		sourceColumn: updated_at
+
+		variation Variation
+			isDefault
+			relationship: 719e68fe-ee5a-48c0-97b6-909f4e454bce
+			defaultHierarchy: LocalDateTable_86ba473c-0770-477b-98e7-a42ac0cb5f0e.'Date Hierarchy'
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	column last_checked_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: 9fa419a7-de48-4104-91b7-01b16696452e
+		summarizeBy: none
+		sourceColumn: last_checked_at
+
+		variation Variation
+			isDefault
+			relationship: 8a5461c2-e2d4-4c9c-a70b-e82de3cce6fa
+			defaultHierarchy: LocalDateTable_af628111-c169-40d6-81c0-914aebefdc8e.'Date Hierarchy'
+
+		changedProperty = IsHidden
+
+		annotation SummarizationSetBy = Automatic
+
+	partition filings = m
+		mode: import
+		source =
+				let
+				    Source = Folder.Files("D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet"),
+				    #"Filtered Rows" = Table.SelectRows(Source, each ([Extension] = ".parquet")),
+				    #"D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet\_filing parquet" = #"Filtered Rows"{[#"Folder Path"="D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet\",Name="filing.parquet"]}[Content],
+				    #"Imported Parquet" = Parquet.Document(#"D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet\_filing parquet")
+				in
+				    #"Imported Parquet"
+
+	changedProperty = IsHidden
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

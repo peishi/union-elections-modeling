@@ -1,0 +1,82 @@
+table union_names_crosswalk
+	lineageTag: bab7e416-d871-46d4-8d26-1e89fd97ef2a
+
+	column union_name
+		dataType: string
+		lineageTag: 8b68c625-1fa4-4649-a9d3-1cee7201434e
+		summarizeBy: none
+		sourceColumn: union_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column pred_is_union
+		dataType: int64
+		formatString: 0
+		lineageTag: 9fc1b275-ad70-4ec0-92f3-ccf1a28016af
+		summarizeBy: sum
+		sourceColumn: pred_is_union
+
+		annotation SummarizationSetBy = Automatic
+
+	column pred_is_union_score
+		dataType: double
+		lineageTag: 238e323f-2ab6-409c-8f32-2ef5bbd740b6
+		summarizeBy: sum
+		sourceColumn: pred_is_union_score
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column pred_union_name
+		dataType: string
+		lineageTag: 5c3d814b-e7e4-416b-ac17-5a3e48b85a02
+		summarizeBy: none
+		sourceColumn: pred_union_name
+
+		annotation SummarizationSetBy = Automatic
+
+	column pred_union_name_score
+		dataType: double
+		lineageTag: 820bf3e1-5dcb-49fb-8bfa-44779ca9f32a
+		summarizeBy: sum
+		sourceColumn: pred_union_name_score
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column pred_f_num
+		dataType: int64
+		formatString: 0
+		lineageTag: 01cfd879-3cb9-4435-99a4-828633bb3dd7
+		summarizeBy: none
+		sourceColumn: pred_f_num
+
+		annotation SummarizationSetBy = Automatic
+
+	column pred_f_num_score
+		dataType: double
+		lineageTag: 7306bf80-df7f-4b79-899d-3a76df3e1b1a
+		summarizeBy: sum
+		sourceColumn: pred_f_num_score
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition union_names_crosswalk = m
+		mode: import
+		source =
+				let
+				    Source = Folder.Files("D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet"),
+				    #"Filtered Rows" = Table.SelectRows(Source, each ([Extension] = ".parquet")),
+				    #"D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet\_union_names_crosswalk parquet" = #"Filtered Rows"{[#"Folder Path"="D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet\",Name="union_names_crosswalk.parquet"]}[Content],
+				    #"Imported Parquet" = Parquet.Document(#"D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet\_union_names_crosswalk parquet")
+				in
+				    #"Imported Parquet"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+

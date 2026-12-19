@@ -1,0 +1,58 @@
+table tally
+	lineageTag: 8d180fab-5a66-429a-8181-8385e8c04ce6
+
+	column election_id
+		dataType: int64
+		formatString: 0
+		lineageTag: bdab2ce7-7b0c-4413-a98c-50c27c851f5d
+		summarizeBy: none
+		sourceColumn: election_id
+
+		annotation SummarizationSetBy = Automatic
+
+	column option
+		dataType: string
+		lineageTag: bab20509-db15-41f3-a1ea-648dc4edd550
+		summarizeBy: none
+		sourceColumn: option
+
+		annotation SummarizationSetBy = Automatic
+
+	column votes
+		dataType: int64
+		formatString: 0
+		lineageTag: 9a9b5cb3-ee55-48b5-a931-24f94ea1f74f
+		summarizeBy: sum
+		sourceColumn: votes
+
+		annotation SummarizationSetBy = Automatic
+
+	column created_at
+		dataType: dateTime
+		formatString: General Date
+		lineageTag: a7a696d0-23fc-432b-80d6-3526c75287a2
+		summarizeBy: none
+		sourceColumn: created_at
+
+		variation Variation
+			isDefault
+			relationship: f33907bd-dbcf-4e24-af20-f9fc2733b17c
+			defaultHierarchy: LocalDateTable_4eb94a69-93a2-4ce6-9d8a-77330c8b32aa.'Date Hierarchy'
+
+		annotation SummarizationSetBy = Automatic
+
+	partition tally = m
+		mode: import
+		source =
+				let
+				    Source = Folder.Files("D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet"),
+				    #"Filtered Rows" = Table.SelectRows(Source, each ([Extension] = ".parquet")),
+				    #"D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet\_tally parquet" = #"Filtered Rows"{[#"Folder Path"="D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet\",Name="tally.parquet"]}[Content],
+				    #"Imported Parquet" = Parquet.Document(#"D:\Users\peish\Documents\Organizing\union-elections-machine-learning\union_elections_db_parquet\_tally parquet")
+				in
+				    #"Imported Parquet"
+
+	annotation PBI_NavigationStepName = Navigation
+
+	annotation PBI_ResultType = Table
+
